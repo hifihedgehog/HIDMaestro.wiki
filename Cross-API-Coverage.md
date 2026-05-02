@@ -226,15 +226,15 @@ Chromium's RawInput parser surfaces any trailing Const Input item as a phantom a
 
 ---
 
-## GameInput (newer API)
+## Microsoft GameInput (newer API)
 
-Microsoft's newer game controller API (`Microsoft.GameInput.dll`). Same kernel-side dispatch as WGI on current Windows builds. Reads device-to-Gamepad mapping from `HKLM\SYSTEM\CurrentControlSet\Control\GameInput\Devices\`.
+The official product name is **Microsoft GameInput** (note the spacing &mdash; no dot, `GameInput` is one word). The DLL on Windows is `GameInput.dll`. Distinct from the older `Windows.Gaming.Input` WinRT surface (WGI), but on current Windows builds both run through the same kernel-side dispatch. Reads device-to-Gamepad mapping from `HKLM\SYSTEM\CurrentControlSet\Control\GameInput\Devices\`.
 
-We don't currently target GameInput differently from WGI. Investigation in 2026-04 confirmed:
+We don't currently target Microsoft GameInput differently from WGI. Investigation in 2026-04 confirmed:
 
 - No user-mode provider model exists.
 - Haptics still route through the same kernel drivers as WGI.
-- Chromium doesn't use GameInput on Win11.
+- Chromium doesn't use Microsoft GameInput on Win11.
 
 See [[Glossary]] for the term and `docs/investigations/wgi-silent-sink-2026-04/` for the rationale. **Not a lever for HIDMaestro work.**
 
