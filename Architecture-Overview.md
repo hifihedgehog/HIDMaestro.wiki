@@ -40,7 +40,7 @@ graph TB
     subgraph "Downstream consumers"
         DI[DirectInput / dinput8.dll]
         XI[XInput / xinput1_4.dll]
-        WGI[Windows.Gaming.Input]
+        WGI[Microsoft GameInput / WGI]
         SDL[SDL3 / HIDAPI]
         BR[Browser Gamepad]
     end
