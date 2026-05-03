@@ -104,7 +104,7 @@ The tool calls `HMDeviceExtractor.Extract(device)`. Internally:
 6. **Build the profile** with inferred `type`, `connection`, slug-from-product-string ID, timestamped notes.
 7. **Return** as `HMProfile`.
 
-Step 5 is the interesting one. Windows doesn't expose the original device descriptor bytes through any user-mode API &mdash; only the preparsed blob. The HIDAPI algorithm walks the blob's `LinkCollection`, `ButtonCaps`, `ValueCaps`, and Usage tables and emits a HID descriptor byte stream that, when re-parsed by `HidP_GetCaps`, produces the same preparsed blob (within the bounds of legal HID descriptor variations).
+Step 5 is the interesting one. Windows doesn't expose the original device descriptor bytes through any user-mode API &mdash; only the preparsed blob. The [HIDAPI algorithm](https://github.com/libusb/hidapi/blob/master/windows/hidapi_descriptor_reconstruct.c) (originally contributed by the Chromium WebHID team) walks the blob's `LinkCollection`, `ButtonCaps`, `ValueCaps`, and Usage tables and emits a HID descriptor byte stream that, when re-parsed by `HidP_GetCaps`, produces the same preparsed blob (within the bounds of legal HID descriptor variations).
 
 The output is **logically equivalent** to the device's real descriptor: same report IDs, field layouts, logical ranges, usage pages, sizes. It's not byte-for-byte identical &mdash; the original descriptor might have used a 2-byte Logical Maximum where the reconstruction emits a 4-byte form, or the order of unrelated items might differ. For HIDMaestro's purpose (creating a virtual that behaves the same as the physical), logical equivalence is the correct fidelity bar; filter drivers can mutate the descriptor before it reaches user mode anyway.
 

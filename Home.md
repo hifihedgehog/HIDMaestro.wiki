@@ -29,6 +29,7 @@ The SDK quickstart, system requirements, and a 5-minute first-controller walkthr
 | &#x2B07; | [[Installation]] | Reference `HIDMaestro.Core.dll` from a [release ZIP](https://github.com/hifihedgehog/HIDMaestro/releases), or build from source via `scripts\build_all.cmd`. Driver install is self-bootstrapping: no EV certificate, no `bcdedit /set testsigning`, no manual signing. Windows 10/11 x64, .NET 10, admin required for `CreateController`. |
 | &#x1F680; | [[Quickstart]] | The `example/SdkDemo` walkthrough: load the embedded profile catalog, install the driver, create a DualSense and an Xbox 360 Wired side by side, push input, capture rumble. Verifiable in `joy.cpl` and `scripts/verify.py` while it runs. |
 | &#x1F4D6; | [[Glossary]] | XUSB, WinExInput, SWD, ContainerID, UpperFilter tripwire, &amp;IG_, Vx/Vy, mshidumdf, GIP. The terms that show up everywhere else in this wiki. |
+| &#x1F4DA; | [[References]] | Authoritative sources for every load-bearing claim in this wiki: USB HID 1.11 + HID Usage Tables 1.5 + HID PID 1.0 specs, Microsoft Learn references for UMDF2 / SwDeviceCreate / pnputil, library source links (HIDAPI, SDL3, Chromium gamepad, vJoy reference descriptor), reverse-engineered material (Ghidra decomp under `docs/investigations/`), and HIDMaestro issues. |
 
 ---
 

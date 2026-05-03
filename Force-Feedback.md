@@ -1,6 +1,6 @@
 # Force Feedback
 
-HID PID 1.0 force feedback for DirectInput consumers. End-to-end: descriptor authoring, the four shared-section reports, driver-side EBI auto-allocation, and the canonical packet ordering DirectInput8 / SharpDX / pid.dll send.
+[HID PID 1.0](https://www.usb.org/sites/default/files/pid1_01.pdf) force feedback for DirectInput consumers. End-to-end: descriptor authoring, the four shared-section reports, driver-side EBI auto-allocation, and the canonical packet ordering DirectInput8 / SharpDX / `pid.dll` send.
 
 This page focuses on the SDK-side architecture. For the underlying driver-side IOCTL handling and the shared-memory wire format, see [[UMDF2 Driver Internals]] and [[Shared Memory Protocol]].
 
@@ -320,3 +320,12 @@ PASS exit code 0; FAIL exit code 1 with leftover instance IDs printed.
 - [[Shared Memory Protocol]] &mdash; `HIDMAESTRO_SHARED_PID_STATE` wire format.
 - [[UMDF2 Driver Internals]] &mdash; the `IOCTL_UMDF_HID_GET_FEATURE` path that reads from shared memory.
 - [[Testing and Verification]] &mdash; the S24-S26 regression scenarios end-to-end.
+
+## References
+
+- [HID PID 1.0 specification](https://www.usb.org/sites/default/files/pid1_01.pdf) &mdash; Report ID definitions (Pool §5.7, Block Load §5.5, State §5.8), Effect Operation §5.10, Block Free §5.11, Device Control §5.12.
+- [vJoy `Ffb_GetNextFreeEffect`](https://github.com/njz3/vJoy/blob/master/driver/sys/hid.c) &mdash; the kernel-side EBI auto-allocation pattern HIDMaestro mirrors in user mode.
+- [vJoy reference FFB descriptor](https://github.com/njz3/vJoy/blob/master/driver/sys/hidReportDescFfb.h) &mdash; the four-feature variant `AddPidFfbBlock` deliberately omits.
+- [HIDMaestro issue #16](https://github.com/hifihedgehog/HIDMaestro/issues/16) &mdash; the pid.dll `PID_EffectOperation+0x52` AV.
+- [`test/regression/swap_regression.ps1`](https://github.com/hifihedgehog/HIDMaestro/blob/master/test/regression/swap_regression.ps1) &mdash; scenarios S24-S26 validate the FFB round-trip end-to-end.
+- [[References]] &mdash; full source bibliography.

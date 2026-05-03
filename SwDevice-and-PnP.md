@@ -14,10 +14,10 @@ Windows offers two paths to create a software-only device node:
 
 | API | Header | Constraint | Used by |
 |-----|--------|-----------|---------|
-| `SetupDiCreateDeviceInfoW` | `SetupAPI.h` | Cannot specify `pContainerId`; assigned the null-sentinel automatically. | Plain HID profiles (DualSense, etc.) |
-| `SwDeviceCreate` | `swdevice.h` (via `cfgmgr32.dll`) | Can specify `pContainerId`. Modern device-creation API (Win10+). | xinputhid Xbox profiles, XUSB companion |
+| [`SetupDiCreateDeviceInfoW`](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdicreatedeviceinfow) | `SetupAPI.h` | Cannot specify `pContainerId`; assigned the null-sentinel automatically. | Plain HID profiles (DualSense, etc.) |
+| [`SwDeviceCreate`](https://learn.microsoft.com/en-us/windows/win32/api/swdevice/nf-swdevice-swdevicecreate) | `swdevice.h` (via `cfgmgr32.dll`) | Can specify `pContainerId`. Modern device-creation API (Win10+). | xinputhid Xbox profiles, XUSB companion |
 
-`SetupDiCreateDeviceInfoW` is older and well-documented but doesn't expose a way to set the `ContainerID`. Windows assigns the null-sentinel `{00000000-0000-0000-FFFF-FFFFFFFFFFFF}` to ROOT-enumerated devices created via this API.
+`SetupDiCreateDeviceInfoW` is older and well-documented but doesn't expose a way to set the `ContainerID`. Windows assigns the null-sentinel `{00000000-0000-0000-FFFF-FFFFFFFFFFFF}` to ROOT-enumerated devices created via this API. ContainerID semantics are documented at [`DEVPKEY_Device_ContainerId`](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/devpkey-device-containerid).
 
 `SwDeviceCreate` lets the creator specify an explicit `pContainerId`. **This is the linchpin of the slot-1-skip fix.** And it's why HIDMaestro has to call the API at all rather than staying on the simpler SetupAPI path.
 
@@ -205,7 +205,7 @@ The performance overhead of OOP-helper SwDeviceCreate has been verified empirica
 
 ## SwDevice removal
 
-`SWDeviceLifetimeParentPresent` keeps the device alive across process exit. The only documented removal path:
+[`SWDeviceLifetimeParentPresent`](https://learn.microsoft.com/en-us/windows/win32/api/swdevice/ne-swdevice-sw_device_lifetime) keeps the device alive across process exit. The only documented removal path:
 
 1. Re-`SwDeviceCreate` with **identical args**. The docs guarantee this returns a fresh handle to the existing device (not a new device). The companion uses `FindExistingCompanion` lookup by `ControllerIndex` to find the right (suffix, ContainerID) tuple to pass.
 2. **Downgrade lifetime** from `SWDeviceLifetimeParentPresent` to `SWDeviceLifetimeHandle` via `SwDeviceSetLifetime`.
@@ -239,7 +239,7 @@ Pre-v1.3.1 disposal:
 v1.3.1 inverts the order:
 
 1. For any `SWD\` parent, **close the SwDevice handle FIRST** via `SwdDeviceFactory.Remove`.
-2. Block on `CM_NOTIFY_ACTION_DEVICEINSTANCEREMOVED` for the parent (so callers know the kernel has actually propagated removal, not just that the handle closed).
+2. Block on [`CM_NOTIFY_ACTION_DEVICEINSTANCEREMOVED`](https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/ne-cfgmgr32-cm_notify_action) for the parent (so callers know the kernel has actually propagated removal, not just that the handle closed).
 3. Mop up any HID children that survived the cascade. Usually none, because the SwD parent's release fires its children's removal in one cascade.
 4. Net cost: ~135 ms for Xbox 360 Wired, ~500 ms for Xbox Series BT.
 
@@ -287,3 +287,12 @@ For across-process matching (e.g. `RemoveAllVirtualControllers` from a fresh pro
 - [[Lifecycle and Teardown]] &mdash; the SDK orchestration that drives `SwDeviceCreate` and the SwD-first removal ordering.
 - [[Multi-Controller]] &mdash; why per-controller ContainerIDs scale.
 - [[Driver Install and Signing]] &mdash; the broader install flow that creates these devnodes.
+
+## References
+
+- [`SwDeviceCreate` (Microsoft Learn)](https://learn.microsoft.com/en-us/windows/win32/api/swdevice/nf-swdevice-swdevicecreate) &mdash; the API and `pContainerId` parameter.
+- [`SetupDiCreateDeviceInfoW`](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdicreatedeviceinfow) &mdash; the older device-creation API.
+- [`DEVPKEY_Device_ContainerId`](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/devpkey-device-containerid) &mdash; ContainerID semantics.
+- [`SW_DEVICE_LIFETIME` enum](https://learn.microsoft.com/en-us/windows/win32/api/swdevice/ne-swdevice-sw_device_lifetime) &mdash; `SWDeviceLifetimeParentPresent` vs `Handle` lifetime.
+- [`CM_NOTIFY_ACTION` enum](https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/ne-cfgmgr32-cm_notify_action) &mdash; the `DEVICEINSTANCEREMOVED` action used as the kernel-side removal guarantee.
+- [[References]] &mdash; full source bibliography.

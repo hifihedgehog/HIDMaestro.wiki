@@ -29,7 +29,7 @@ Class       = System
 ClassGuid   = {4D36E97D-E325-11CE-BFC1-08002BE10318}
 ```
 
-**Why System and not XnaComposite?** Windows.Gaming.Input has a `OnPnpDeviceAdded` classifier that walks a hard-coded ClassGuid pass-list. XnaComposite triggers classifier branch 1 and creates a WGI Gamepad entity automatically &mdash; which would be a **second** WGI entity alongside the main HID device's HID-path Gamepad, hanging Windows.Gaming.Input.
+**Why System and not XnaComposite?** Windows.Gaming.Input has a `OnPnpDeviceAdded` classifier that walks a hard-coded ClassGuid pass-list ([Ghidra-traced on Win11 26200](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/wgi-silent-sink-2026-04)). XnaComposite triggers classifier branch 1 and creates a WGI Gamepad entity automatically &mdash; which would be a **second** WGI entity alongside the main HID device's HID-path Gamepad, hanging Windows.Gaming.Input.
 
 System class isn't on the classifier pass-list at all, so WGI doesn't auto-classify the companion. We then admit the companion to WGI's XUSB dispatch path manually via the `xinputhid` UpperFilter tripwire (see below).
 
@@ -130,7 +130,7 @@ The companion shares the input + output sections with the main HID device (same 
 #define IOCTL_XUSB_POWER_INFO         0x80006380
 ```
 
-These are the canonical XUSB IOCTLs. The values were nailed down by probing live `xinputhid` instances in 2026-04 (see [`memory:project-xusb-ioctl-empirical.md`](https://github.com/hifihedgehog/HIDMaestro/blob/master/CLAUDE.md)). v0.x.x had wrong values for `GET_CAPABILITIES` (`0xE000` instead of `0xE004`) that would have broken the entire experiment if not corrected during the empirical probing.
+These are the canonical XUSB IOCTLs. Microsoft does not publicly document the XUSB IOCTL surface; the values were empirically nailed down by probing live `xinputhid` instances in 2026-04 against the Ghidra decomp of `xinput1_4.dll` and `xusb22.sys` (full archive at [`docs/investigations/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations)). v0.x.x had wrong values for `GET_CAPABILITIES` (`0xE000` instead of `0xE004`) that would have broken the entire experiment if not corrected during the empirical probing.
 
 | IOCTL | Purpose |
 |-------|---------|
@@ -303,4 +303,12 @@ For 6 controllers (any mix), expect 6-12 `WUDFHost.exe` processes &mdash; one pe
 - [[SwDevice and PnP]] &mdash; how the companion gets its instance ID and ContainerID, and why `SwDeviceCreate` is the only way.
 - [[Cross-API Coverage]] &mdash; the WGI dispatch path the UpperFilter tripwire admits.
 - [[Output Passthrough]] &mdash; the output ring the rumble bytes travel through.
-- [`docs/investigations/wgi-silent-sink-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/wgi-silent-sink-2026-04) &mdash; the multi-week WGI dispatch investigation.
+
+## References
+
+- [`docs/investigations/wgi-silent-sink-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/wgi-silent-sink-2026-04) &mdash; full Ghidra decomp of `Windows.Gaming.Input.dll`'s `OnPnpDeviceAdded`, `IsDeviceOrAncestorFilteredBy`, and the `IOCTL_XUSB_WAIT_FOR_INPUT` 29-byte response format that backs every reverse-engineered claim on this page.
+- [`docs/investigations/issue3-dual-xinputhid-saturation-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/issue3-dual-xinputhid-saturation-2026-04) &mdash; the per-instance WUDFHost CPU-saturation investigation.
+- [HIDMaestro issue #19](https://github.com/hifihedgehog/HIDMaestro/issues/19) &mdash; Xbox 360 d-pad XInput regression and v1.3.3 fix that motivated the current GIP `btnHigh` packing.
+- [`driver/companion.c`](https://github.com/hifihedgehog/HIDMaestro/blob/master/driver/companion.c) &mdash; the companion source itself, all 745 lines.
+- [`driver/hidmaestro_xusb.inf`](https://github.com/hifihedgehog/HIDMaestro/blob/master/driver/hidmaestro_xusb.inf) &mdash; the INF that registers the System-class device with the `xinputhid` UpperFilter tripwire.
+- [[References]] &mdash; full source bibliography.

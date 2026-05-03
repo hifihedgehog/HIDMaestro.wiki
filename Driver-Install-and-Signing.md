@@ -2,7 +2,7 @@
 
 How `HMContext.InstallDriver` turns the embedded payload inside `HIDMaestro.Core.dll` into installed, signed, and registered Windows drivers. Self-bootstrapping &mdash; no EV certificate, no `bcdedit /set testsigning`, no reboot, no manual signing step.
 
-This is the single biggest reason HIDMaestro exists. Every other "no kernel driver" approach on Windows still requires either an EV cert ($300+/yr) or test-signing mode (boot flag that defaces the desktop with "Test Mode"). HIDMaestro avoids both via UMDF2 + a per-machine self-signed certificate trusted by the target machine.
+This is the single biggest reason HIDMaestro exists. Every other "no kernel driver" approach on Windows still requires either an EV cert ($300+/yr) or test-signing mode (boot flag that defaces the desktop with "Test Mode"). HIDMaestro avoids both via UMDF2 + a per-machine self-signed certificate trusted by the target machine. See Microsoft's [code signing for driver packages](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/code-signing-for-driver-packages) for the trust path that makes this work.
 
 For the broader install context (when a consumer would call this), see [[Installation]]. For the source mechanics, see [[Build and Release]].
 
@@ -73,7 +73,7 @@ After successful install the temp directory is **deleted**. Nothing is left in t
 
 ## The self-signed certificate
 
-Generated once per machine via `System.Security.Cryptography.X509Certificates.CertificateRequest`:
+Generated once per machine via [`System.Security.Cryptography.X509Certificates.CertificateRequest`](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.certificaterequest):
 
 ```csharp
 var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);

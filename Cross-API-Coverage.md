@@ -25,7 +25,7 @@ This page is the per-API breakdown. The general data flow lives in [[Architectur
 
 Real Xbox controllers (360, Series, One, Elite) all expose a **combined** trigger axis (Z) in DirectInput &mdash; that's `xusb22.sys`'s legacy DI shape. Browsers and WGI need separate trigger values. Previous user-mode virtual solutions had to choose: correct DI (5 axes, combined Z) or correct browser (6 axes, separate triggers).
 
-HIDMaestro uses HID **velocity usages** (Vx and Vy, Usage Page 0x01, Usages 0x40 and 0x41) to carry separate trigger values in the same HID report. DirectInput does **not** map velocity usages to any axis slot &mdash; it sees 5 axes (X, Y, Rx, Ry, combined Z), matching real `xusb22.sys` for every Xbox controller. GameInput / WGI enumerates Vx/Vy as additional axes and reads separate trigger data via the GameInput registry mapping (see WGI section below).
+HIDMaestro uses HID **velocity usages** (Vx and Vy, Usage Page 0x01, Usages 0x40 and 0x41 per [HID Usage Tables 1.5](https://www.usb.org/sites/default/files/hut1_5.pdf) §4) to carry separate trigger values in the same HID report. DirectInput does **not** map velocity usages to any axis slot &mdash; it sees 5 axes (X, Y, Rx, Ry, combined Z), matching real `xusb22.sys` for every Xbox controller. Microsoft GameInput / WGI enumerates Vx/Vy as additional axes and reads separate trigger data via the GameInput registry mapping (see WGI section below).
 
 Result: 5 axes and combined Z trigger in DirectInput (matching real `xusb22.sys` for the entire Xbox family), separate triggers in the browser (matching real XInput), all from one HID descriptor.
 
@@ -85,15 +85,15 @@ SDL3 detects gamepads through three backends with fallback: XInput, HIDAPI (libu
 
 By using `VID_*&PID_*&IG_00` as the device enumerator, the HID child's device path contains `&IG_`. This has three simultaneous effects:
 
-- **Chrome RawInput** skips it (prevents duplicate gamepad entries).
-- **HIDAPI** skips it (by design for XInput-handled devices).
-- **SDL3** still detects it &mdash; it falls through to the RawInput backend and maps by VID/PID.
+- **[Chromium RawInput](https://source.chromium.org/chromium/chromium/src/+/main:device/gamepad/raw_input_data_fetcher_win.cc)** skips it (prevents duplicate gamepad entries).
+- **[HIDAPI](https://github.com/libusb/hidapi/blob/master/windows/hid.c)** skips it (by design for XInput-handled devices).
+- **[SDL3](https://github.com/libsdl-org/SDL/tree/main/src/joystick/windows)** still detects it &mdash; it falls through to the RawInput backend and maps by VID/PID.
 
 One string in a device path controls three different detection paths across three different libraries.
 
 ### The BTHLEDEVICE spoof
 
-HIDAPI detects Bluetooth controllers by checking for `BTHLEDEVICE` in the device's CompatibleIDs. HIDMaestro sets this property from user mode during device creation, **without Bluetooth hardware** and **without a kernel bus driver**.
+HIDAPI detects Bluetooth controllers by checking for `BTHLEDEVICE` in the device's CompatibleIDs (see HIDAPI's Windows backend at [`windows/hid.c`](https://github.com/libusb/hidapi/blob/master/windows/hid.c) &mdash; the `hid_get_device_info` bus-type detection). HIDMaestro sets this property from user mode during device creation, **without Bluetooth hardware** and **without a kernel bus driver**.
 
 SDL3 then uses its Bluetooth-specific controller parsing path, which handles the descriptor correctly. Without this spoof, SDL3's default parser produces zeros for certain virtual device configurations.
 
@@ -164,6 +164,8 @@ Decomp of `Windows.Gaming.Input.dll` (Win11 26200) shows that `ProviderManagerWo
    - XnaComposite `{D61CA365-...}`
    - Two others (one is a setup class for legacy XBox, one is GameInput-related)
 2. `IsDeviceOrAncestorFilteredBy(path, L"xinputhid")` returns true.
+
+Both branches are reverse-engineered from the Win11 26200 binary; the full Ghidra output and ProcMon traces are archived at [`docs/investigations/wgi-silent-sink-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/wgi-silent-sink-2026-04).
 
 Path 1 admits plain HID profiles (HIDClass) automatically. Path 2 is what admits the System-class XUSB companion via the registry-string tripwire &mdash; see [[XUSB Companion]].
 
@@ -282,3 +284,14 @@ See [[Testing and Verification]] for the regression battery integration.
 - [[UMDF2 Driver Internals]] &mdash; the driver IOCTLs the kernel HID stack marshals from these APIs.
 - [[HID Descriptor Builder]] &mdash; the velocity-usage trick + button/trigger byte alignment.
 - [[Profile System]] &mdash; the three architecture groups that determine which path applies.
+
+## References
+
+- [HID Usage Tables 1.5](https://www.usb.org/sites/default/files/hut1_5.pdf) &mdash; Vx/Vy usage codes (Generic Desktop §4).
+- [W3C Gamepad API](https://www.w3.org/TR/gamepad/) &mdash; STANDARD_GAMEPAD mapping bucket.
+- [Chromium gamepad backend](https://source.chromium.org/chromium/chromium/src/+/main:device/gamepad/) &mdash; `&IG_` skip semantics in RawInput.
+- [HIDAPI Windows backend](https://github.com/libusb/hidapi/blob/master/windows/hid.c) &mdash; bus type detection (`BTHLEDEVICE` CompatibleIDs check).
+- [SDL3 joystick backends](https://github.com/libsdl-org/SDL/tree/main/src/joystick/windows) &mdash; XInput / RawInput / HIDAPI fallback hierarchy.
+- [XInput documentation](https://learn.microsoft.com/en-us/windows/win32/xinput/) &mdash; 4-slot cap, `XInputGetState` semantics.
+- [`docs/investigations/wgi-silent-sink-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/wgi-silent-sink-2026-04) &mdash; Ghidra decomp of WGI's `OnPnpDeviceAdded` classifier and `IsDeviceOrAncestorFilteredBy`.
+- [[References]] &mdash; full source bibliography for every claim in this wiki.

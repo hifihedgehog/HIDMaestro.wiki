@@ -1,6 +1,6 @@
 # UMDF2 Driver Internals
 
-`HIDMaestro.dll` is a UMDF2 lower filter driver under `mshidumdf.sys`. This page documents the driver's responsibilities, the IOCTL dispatch table, the device context, the worker thread, the seqno-gated `READ_REPORT` path, and the empirical reasons each design choice exists.
+`HIDMaestro.dll` is a [UMDF2](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/getting-started-with-umdf-version-2) lower filter driver under `mshidumdf.sys`. This page documents the driver's responsibilities, the IOCTL dispatch table, the device context, the worker thread, the seqno-gated `READ_REPORT` path, and the empirical reasons each design choice exists.
 
 Source: [`driver/driver.c`](https://github.com/hifihedgehog/HIDMaestro/blob/master/driver/driver.c) (1,574 lines), [`driver/driver.h`](https://github.com/hifihedgehog/HIDMaestro/blob/master/driver/driver.h) (414 lines).
 
@@ -44,7 +44,7 @@ For the XUSB companion driver, see [[XUSB Companion]]. For the SDK side that tal
 └─────────────────────────────────────────────────────┘
 ```
 
-**`mshidumdf.sys` is the function driver; HIDMaestro.dll is the lower filter.** This is the standard UMDF2 HID minidriver pattern (vhidmini2 sample). The HID class stack sees a real HID device because mshidumdf services the class queries; HIDMaestro just handles the IOCTLs that mshidumdf marshals down via `IOCTL_UMDF_HID_*` codes.
+**`mshidumdf.sys` is the function driver; HIDMaestro.dll is the lower filter.** This is the standard UMDF2 HID minidriver pattern from Microsoft's [`vhidmini2` sample](https://github.com/microsoft/Windows-driver-samples/tree/main/hid/vhidmini2). The HID class stack sees a real HID device because mshidumdf services the class queries; HIDMaestro just handles the IOCTLs that mshidumdf marshals down via `IOCTL_UMDF_HID_*` codes.
 
 The driver compiles as a DLL (UMDF2 differs from KMDF in this), uses `EvtIoDeviceControl` (not `InternalDeviceControl`), and includes `<windows.h>` (not `<ntddk.h>`).
 
@@ -436,3 +436,13 @@ Total: 1,574 lines (driver.c) + 414 lines (driver.h) + 745 lines (companion.c) +
 - [[Force Feedback]] &mdash; SDK-side counterpart to the PID state read/write protocol.
 - [[Output Passthrough]] &mdash; SDK-side counterpart to the output ring.
 - [[Driver Install and Signing]] &mdash; how the INF gets registered and the DLL gets signed.
+
+## References
+
+- [UMDF2 documentation](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/getting-started-with-umdf-version-2) &mdash; framework primer.
+- [vhidmini2 sample](https://github.com/microsoft/Windows-driver-samples/tree/main/hid/vhidmini2) &mdash; the Microsoft-provided reference HIDMaestro's pattern descends from.
+- [`hidport.h`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/hidport/) &mdash; defines the canonical `IOCTL_UMDF_HID_*` codes (`HID_CTL_CODE(20)`, `(21)`, `(22)`, `(23)`).
+- [WDF directives reference](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/wdf-directives) &mdash; `UmdfHostProcessSharing` and friends.
+- [HID architecture](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/hid-architecture) &mdash; the kernel-side stack the driver plugs into.
+- [`docs/investigations/issue3-dual-xinputhid-saturation-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/issue3-dual-xinputhid-saturation-2026-04) &mdash; the WUDFHost saturation root cause.
+- [[References]] &mdash; full source bibliography.
