@@ -1,6 +1,6 @@
 # UMDF2 Driver Internals
 
-`HIDMaestro.dll` is a [UMDF2](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/getting-started-with-umdf-version-2) lower filter driver under `mshidumdf.sys`. This page documents the driver's responsibilities, the IOCTL dispatch table, the device context, the worker thread, the seqno-gated `READ_REPORT` path, and the empirical reasons each design choice exists.
+`HIDMaestro.dll` is a UMDF2 lower filter driver under `mshidumdf.sys`. This page documents the driver's responsibilities, the IOCTL dispatch table, the device context, the worker thread, the seqno-gated `READ_REPORT` path, and the empirical reasons each design choice exists. UMDF2 framework reference: search Microsoft Learn for "User-Mode Driver Framework version 2".
 
 Source: [`driver/driver.c`](https://github.com/hifihedgehog/HIDMaestro/blob/master/driver/driver.c) (1,574 lines), [`driver/driver.h`](https://github.com/hifihedgehog/HIDMaestro/blob/master/driver/driver.h) (414 lines).
 
@@ -439,10 +439,10 @@ Total: 1,574 lines (driver.c) + 414 lines (driver.h) + 745 lines (companion.c) +
 
 ## References
 
-- [UMDF2 documentation](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/getting-started-with-umdf-version-2) &mdash; framework primer.
+- UMDF2 framework primer &mdash; search Microsoft Learn for "User-Mode Driver Framework version 2".
 - [vhidmini2 sample](https://github.com/microsoft/Windows-driver-samples/tree/main/hid/vhidmini2) &mdash; the Microsoft-provided reference HIDMaestro's pattern descends from.
-- [`hidport.h`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/hidport/) &mdash; defines the canonical `IOCTL_UMDF_HID_*` codes (`HID_CTL_CODE(20)`, `(21)`, `(22)`, `(23)`).
-- [WDF directives reference](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/wdf-directives) &mdash; `UmdfHostProcessSharing` and friends.
-- [HID architecture](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/hid-architecture) &mdash; the kernel-side stack the driver plugs into.
+- `hidport.h` &mdash; the WDK header that defines the canonical `IOCTL_UMDF_HID_*` codes (`HID_CTL_CODE(20)`, `(21)`, `(22)`, `(23)`).
+- WDF directives reference &mdash; search Microsoft Learn for "Specifying WDF Directives in INF Files" (covers `UmdfHostProcessSharing` and friends).
+- HID architecture &mdash; search Microsoft Learn for "HID Architecture".
 - [`docs/investigations/issue3-dual-xinputhid-saturation-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/issue3-dual-xinputhid-saturation-2026-04) &mdash; the WUDFHost saturation root cause.
 - [[References]] &mdash; full source bibliography.

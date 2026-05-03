@@ -25,7 +25,7 @@ This page is the per-API breakdown. The general data flow lives in [[Architectur
 
 Real Xbox controllers (360, Series, One, Elite) all expose a **combined** trigger axis (Z) in DirectInput &mdash; that's `xusb22.sys`'s legacy DI shape. Browsers and WGI need separate trigger values. Previous user-mode virtual solutions had to choose: correct DI (5 axes, combined Z) or correct browser (6 axes, separate triggers).
 
-HIDMaestro uses HID **velocity usages** (Vx and Vy, Usage Page 0x01, Usages 0x40 and 0x41 per [HID Usage Tables 1.5](https://www.usb.org/sites/default/files/hut1_5.pdf) §4) to carry separate trigger values in the same HID report. DirectInput does **not** map velocity usages to any axis slot &mdash; it sees 5 axes (X, Y, Rx, Ry, combined Z), matching real `xusb22.sys` for every Xbox controller. Microsoft GameInput / WGI enumerates Vx/Vy as additional axes and reads separate trigger data via the GameInput registry mapping (see WGI section below).
+HIDMaestro uses HID **velocity usages** (Vx and Vy, Usage Page 0x01, Usages 0x40 and 0x41 per HID Usage Tables 1.5 §4 &mdash; [usb.org/document-library](https://www.usb.org/document-library)) to carry separate trigger values in the same HID report. DirectInput does **not** map velocity usages to any axis slot &mdash; it sees 5 axes (X, Y, Rx, Ry, combined Z), matching real `xusb22.sys` for every Xbox controller. Microsoft GameInput / WGI enumerates Vx/Vy as additional axes and reads separate trigger data via the GameInput registry mapping (see WGI section below).
 
 Result: 5 axes and combined Z trigger in DirectInput (matching real `xusb22.sys` for the entire Xbox family), separate triggers in the browser (matching real XInput), all from one HID descriptor.
 
@@ -287,11 +287,11 @@ See [[Testing and Verification]] for the regression battery integration.
 
 ## References
 
-- [HID Usage Tables 1.5](https://www.usb.org/sites/default/files/hut1_5.pdf) &mdash; Vx/Vy usage codes (Generic Desktop §4).
+- HID Usage Tables 1.5 &mdash; Vx/Vy usage codes (Generic Desktop §4). Download from [usb.org/document-library](https://www.usb.org/document-library).
 - [W3C Gamepad API](https://www.w3.org/TR/gamepad/) &mdash; STANDARD_GAMEPAD mapping bucket.
 - [Chromium gamepad backend](https://source.chromium.org/chromium/chromium/src/+/main:device/gamepad/) &mdash; `&IG_` skip semantics in RawInput.
-- [HIDAPI Windows backend](https://github.com/libusb/hidapi/blob/master/windows/hid.c) &mdash; bus type detection (`BTHLEDEVICE` CompatibleIDs check).
-- [SDL3 joystick backends](https://github.com/libsdl-org/SDL/tree/main/src/joystick/windows) &mdash; XInput / RawInput / HIDAPI fallback hierarchy.
-- [XInput documentation](https://learn.microsoft.com/en-us/windows/win32/xinput/) &mdash; 4-slot cap, `XInputGetState` semantics.
+- [HIDAPI](https://github.com/libusb/hidapi) &mdash; the Windows backend at `windows/hid.c` has bus type detection (`BTHLEDEVICE` CompatibleIDs check).
+- [SDL3](https://github.com/libsdl-org/SDL) &mdash; XInput / RawInput / HIDAPI fallback hierarchy under `src/joystick/windows/`.
+- XInput documentation &mdash; search Microsoft Learn for "XInput Game Controller APIs". 4-slot cap, `XInputGetState` semantics.
 - [`docs/investigations/wgi-silent-sink-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/wgi-silent-sink-2026-04) &mdash; Ghidra decomp of WGI's `OnPnpDeviceAdded` classifier and `IsDeviceOrAncestorFilteredBy`.
 - [[References]] &mdash; full source bibliography for every claim in this wiki.

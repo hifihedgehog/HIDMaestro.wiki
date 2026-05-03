@@ -106,7 +106,7 @@ Lines of code: ~4,500 in public surface (`HMContext` / `HMController` / `HidDesc
 
 ### 2. `HIDMaestro.dll`: the UMDF2 driver
 
-Lives in a per-controller `WUDFHost.exe` instance. Compiled from `driver/driver.c` (1,574 lines). Acts as a [UMDF2](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/getting-started-with-umdf-version-2) lower filter under `mshidumdf.sys` &mdash; the standard pattern from Microsoft's [vhidmini2 sample](https://github.com/microsoft/Windows-driver-samples/tree/main/hid/vhidmini2). The HID class stack sees a real HID device; HIDMaestro is the user-mode component that:
+Lives in a per-controller `WUDFHost.exe` instance. Compiled from `driver/driver.c` (1,574 lines). Acts as a UMDF2 lower filter under `mshidumdf.sys` &mdash; the standard pattern from Microsoft's [`vhidmini2` sample](https://github.com/microsoft/Windows-driver-samples/tree/main/hid/vhidmini2). The HID class stack sees a real HID device; HIDMaestro is the user-mode component that:
 
 - Synthesizes the descriptor from the per-controller registry key written by the SDK at create time.
 - Owns a worker thread (`WorkerThread`) that opens the per-controller shared input section and signals on `Global\HIDMaestroInputEvent<N>` to wake on each new frame.
@@ -159,7 +159,7 @@ Embedded as a JSON resource inside `HIDMaestro.Core.dll`. 32 vendor folders, ~4-
 
 `UmdfHostProcessSharing = ProcessSharingDisabled` in both INFs ensures per-controller hosts. With 6 controllers running you'll see 6-12 `WUDFHost.exe` instances depending on which profiles are active. ~8 MB RSS, ~10 threads each.
 
-This was a deliberate fix. Default ([`ProcessSharingEnabled`](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/wdf-directives)) funnels every instance into one shared `WUDFHost`; at 6 controllers that host accumulates 9+ minutes of CPU time vs ~2 seconds per per-instance host. The contention is between writer threads and concurrent `XInputGetState` reader threads when 2+ virtuals coexist with a real xinputhid device in the same host. See [`docs/investigations/issue3-dual-xinputhid-saturation-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/issue3-dual-xinputhid-saturation-2026-04) for the full investigation.
+This was a deliberate fix. Default (`ProcessSharingEnabled`, the WDF directive defined in INF `[...NT.Wdf]` sections) funnels every instance into one shared `WUDFHost`; at 6 controllers that host accumulates 9+ minutes of CPU time vs ~2 seconds per per-instance host. The contention is between writer threads and concurrent `XInputGetState` reader threads when 2+ virtuals coexist with a real xinputhid device in the same host. See [`docs/investigations/issue3-dual-xinputhid-saturation-2026-04/`](https://github.com/hifihedgehog/HIDMaestro/tree/master/docs/investigations/issue3-dual-xinputhid-saturation-2026-04) for the full investigation.
 
 ---
 
@@ -320,8 +320,7 @@ For symmetry with PadForge's wiki, here's what's deliberately out of scope:
 
 ## References
 
-- [UMDF2 framework documentation](https://learn.microsoft.com/en-us/windows-hardware/drivers/wdf/getting-started-with-umdf-version-2)
-- [HID architecture](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/hid-architecture) &mdash; the kernel-side HID stack diagram (HidClass &rarr; mshidumdf &rarr; WUDFRd &rarr; user-mode driver).
+- Microsoft Learn topics on UMDF2 framework, HID Architecture, and the WUDFRd reflector. Search by topic name on [learn.microsoft.com](https://learn.microsoft.com/).
 - [Microsoft `vhidmini2` sample](https://github.com/microsoft/Windows-driver-samples/tree/main/hid/vhidmini2) &mdash; the proven UMDF2 HID minidriver pattern.
 - [DsHidMini](https://github.com/nefarius/DsHidMini) &mdash; Nefarius's UMDF2 + xinputhid project; the architectural ancestor.
 - [[References]] &mdash; full source bibliography for every claim in this wiki.

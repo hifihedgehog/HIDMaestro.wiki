@@ -81,7 +81,7 @@ Adds a single trigger axis.
 
 The reason is Chromium's RawInput parser. When the report has unaligned trigger bits, HIDMaestro emits a Const padding item to byte-align the report; that Const item surfaces as `axes[N] = 1227133568` (a literal phantom value tied to the const-pad bit pattern). See issue #6.
 
-For separate triggers on Xbox profiles, the catalog uses 8-bit Vx/Vy velocity usages instead of declaring Z + Rz directly &mdash; that's the velocity-usage trick documented in [[Cross-API Coverage]]. Vx and Vy are usages 0x40 and 0x41 on the Generic Desktop Page (per [HID Usage Tables 1.5](https://www.usb.org/sites/default/files/hut1_5.pdf) §4). Custom profiles wanting the same behavior bypass `AddTrigger` and emit Vx/Vy via `AddRaw`. See [[Custom Profiles]].
+For separate triggers on Xbox profiles, the catalog uses 8-bit Vx/Vy velocity usages instead of declaring Z + Rz directly &mdash; that's the velocity-usage trick documented in [[Cross-API Coverage]]. Vx and Vy are usages 0x40 and 0x41 on the Generic Desktop Page (HID Usage Tables 1.5 §4 &mdash; download from [usb.org/document-library](https://www.usb.org/document-library)). Custom profiles wanting the same behavior bypass `AddTrigger` and emit Vx/Vy via `AddRaw`. See [[Custom Profiles]].
 
 ---
 
@@ -135,7 +135,7 @@ After the hat, the builder resets Physical Maximum (0) and Unit (None) so they d
 
 ## `AddPidFfbBlock()`
 
-Appends the [HID PID 1.0](https://www.usb.org/sites/default/files/pid1_01.pdf) force-feedback report block to the descriptor. Emits the full Output-report set the DirectInput PID mapper drives, plus the single Feature report Create New Effect (0x11) used for effect allocation.
+Appends the HID PID 1.0 force-feedback report block to the descriptor (specification at [usb.org/document-library](https://www.usb.org/document-library)). Emits the full Output-report set the DirectInput PID mapper drives, plus the single Feature report Create New Effect (0x11) used for effect allocation.
 
 ```csharp
 var desc = new HidDescriptorBuilder()
@@ -298,10 +298,12 @@ ctrl.SubmitState(new HMGamepadState { HatDegrees = 22.5f });
 
 ## References
 
-- [USB HID 1.11](https://www.usb.org/sites/default/files/hid1_11.pdf) &mdash; Item Format encoding, report descriptor structure.
-- [HID Usage Tables 1.5](https://www.usb.org/sites/default/files/hut1_5.pdf) &mdash; Generic Desktop usages (X/Y/Z/Rx/Ry/Rz/Vx/Vy/Hat) and the Joystick (0x04) / Gamepad (0x05) application TLCs.
-- [HID PID 1.0](https://www.usb.org/sites/default/files/pid1_01.pdf) &mdash; the descriptor block `AddPidFfbBlock` emits.
-- [vJoy reference descriptor](https://github.com/njz3/vJoy/blob/master/driver/sys/hidReportDescFfb.h) &mdash; the four-feature variant that triggers the `pid.dll` AV.
+USB-IF specs are at [usb.org/document-library](https://www.usb.org/document-library); search by the exact title.
+
+- USB HID 1.11 specification &mdash; Item Format encoding, report descriptor structure.
+- HID Usage Tables (HUT) 1.5 &mdash; Generic Desktop usages (X/Y/Z/Rx/Ry/Rz/Vx/Vy/Hat) and the Joystick (0x04) / Gamepad (0x05) application TLCs.
+- HID PID 1.0 specification &mdash; the descriptor block `AddPidFfbBlock` emits.
+- vJoy reference descriptor &mdash; in [github.com/njz3/vJoy](https://github.com/njz3/vJoy) under `driver/sys/hidReportDescFfb.h`. The four-feature variant that triggers the `pid.dll` AV.
 - [HIDMaestro issue #16](https://github.com/hifihedgehog/HIDMaestro/issues/16) &mdash; the empirical pid.dll AV report.
 - [HIDMaestro issue #6](https://github.com/hifihedgehog/HIDMaestro/issues/6) &mdash; the Chromium phantom-axis trap that motivates `AddButtons` round-up and `AddTrigger` byte-alignment validation.
 - [[References]] &mdash; full source bibliography.
