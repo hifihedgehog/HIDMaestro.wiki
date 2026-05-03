@@ -6,7 +6,7 @@
 
 **A user-mode virtual game controller platform for Windows**
 
-HIDMaestro creates profile-driven virtual controllers without a kernel driver, an EV certificate, or a reboot cycle. DirectInput, XInput, SDL3, the Chrome Gamepad API, and Microsoft GameInput all see the device identity and behavior the profile defines. Built on UMDF2 + xinputhid, the same architecture [Nefarius](https://nefarius.at/) used in [DsHidMini](https://github.com/nefarius/DsHidMini).
+HIDMaestro creates profile-driven virtual controllers without a kernel driver, an EV certificate, or a reboot cycle. DirectInput, XInput, SDL3, the W3C Gamepad API, and Microsoft GameInput all see the device identity and behavior the profile defines. Built on UMDF2 + xinputhid, the same architecture [Nefarius](https://nefarius.at/) used in [DsHidMini](https://github.com/nefarius/DsHidMini).
 
 ![Cross-API verification](images/screenshot-xbox-360-wired.png)
 

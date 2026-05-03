@@ -97,7 +97,7 @@ Adds N buttons (Button Page, Usages 1..N, 1 bit each).
 
 The declared Report Count is **rounded up to the next multiple of 8** with extra "dummy" buttons that the caller never sets. This eliminates the Const-pad-as-phantom-axis problem `AddTrigger` warns about &mdash; absorbing the pad as additional buttons keeps the report byte-aligned without introducing a Const Input item.
 
-The historical "AXIS 9 = 1227133568" symptom in Chrome's Gamepad API (issue #6) was a trailing Const Input item the descriptor needed for byte alignment; rounded-up button counts make the Const item unnecessary.
+The historical "AXIS 9 = 1227133568" symptom in the W3C Gamepad API (surfaced in Chromium's RawInput backend per issue #6) was a trailing Const Input item the descriptor needed for byte alignment; rounded-up button counts make the Const item unnecessary.
 
 `HMButton.Touchpad` (bit 11, mask 0x800) and `HMButton.Share` (bit 12, mask 0x1000) only fit if the descriptor declared at least 12 or 13 buttons; the abstract bits are silently dropped if the descriptor doesn't include them.
 
