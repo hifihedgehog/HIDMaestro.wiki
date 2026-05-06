@@ -179,7 +179,9 @@ Sony's wire-format prefixes:
 
 Set `extendedReport` only when the descriptor's first declared input is an opaque vendor blob and the wire format requires firmware-convention byte placement. For controllers whose descriptors fully describe the input report (Xbox 360 wired, DualSense USB, Switch Pro, every plain-HID gamepad), the descriptor-driven encoder packs correctly without an `extendedReport` block — leave it null/unset.
 
-When `extendedReport` is set, the descriptor should declare the matching report ID first so the kernel HID stack delivers the right ID to consumers. The Sony BT profiles in v1.3.5 reorder their descriptors to put Report 0x31 INPUT before Report 1.
+`extendedOutputReport` is independent: even when the input descriptor is fully self-describing, declaring an `extendedOutputReport` lets consumers use `HMOutputEncoder.Encode(profile, fields)` to produce wire-format bytes for driving real devices without inline byte-packing. v1.3.5 ships output blocks for DS5 USB (Report 0x02), DS5 Edge USB, DS4 v1/v2 USB (Report 0x05), in addition to BT output blocks for the DS5 family (Report 0x31) and DS4 BT (Report 0x11).
+
+When `extendedReport` is set, the descriptor should declare the matching report ID first so the kernel HID stack delivers the right ID to consumers. The Sony BT profiles in v1.3.5 reorder their descriptors to put Report 0x31 (DS5 family) or Report 0x11 (DS4 family) INPUT before Report 1.
 
 ---
 
