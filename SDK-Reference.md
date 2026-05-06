@@ -147,6 +147,44 @@ Handlers run on the polling thread, **not the consumer's UI thread**. Marshal ba
 
 See [[Output Passthrough]] for the wire format and consumer-side decoding patterns.
 
+### Output (parsed-field, v1.3.5+)
+
+```csharp
+public event EventHandler<HMOutputDecodedEventArgs>? OutputDecoded;
+
+public sealed class HMOutputDecodedEventArgs : EventArgs
+{
+    public byte ReportId { get; init; }
+    public IReadOnlyDictionary<string, object> Fields { get; init; }
+    public ReadOnlyMemory<byte> RawBytes { get; init; }
+    public bool CrcValid { get; init; }
+}
+```
+
+Fires alongside `OutputReceived` whenever an inbound output report matches the profile's `extendedOutputReport.reportId`. `Fields` is keyed by the JSON spec's `semantic` names; values map to runtime types per the field type (see [[Profile System]] / [[Output Passthrough]] for the type table).
+
+Use `OutputDecoded` when the profile JSON describes the byte layout (Sony BT 0x31 in v1.3.5; future profiles by JSON addition only). Fall back to `OutputReceived` for raw bytes or for profiles without an `extendedOutputReport` block.
+
+```csharp
+ctrl.OutputDecoded += (_, e) =>
+{
+    if (e.Fields.TryGetValue("rightMotor", out var rm)) ApplyMotor((byte)rm);
+    if (e.Fields.TryGetValue("lightbar",   out var rgb)
+        && rgb is byte[] c) ApplyLightbar(c[0], c[1], c[2]);
+};
+```
+
+The inverse direction — synthesize parsed fields, encode wire bytes — uses `HMOutputEncoder.Encode`:
+
+```csharp
+public static class HMOutputEncoder
+{
+    public static byte[] Encode(HMProfile profile, IReadOnlyDictionary<string, object> fields);
+}
+```
+
+Returns the full on-wire report buffer including report ID at byte 0 and (if the spec declares a `crc32-le` field) the CRC32 footer. Throws `InvalidOperationException` if `profile.ExtendedOutputReport` is null.
+
 ### HID PID 1.0 force feedback
 
 ```csharp
@@ -304,6 +342,12 @@ public sealed class HMProfile
     public int[]?                       ButtonMap { get; }
     public Dictionary<string,string>?   AxisMap { get; }
     public string?                      Notes { get; }
+
+    // v1.3.5 — vendor-blob layout (null when the profile JSON has none)
+    public ExtendedReportSpec? ExtendedReport { get; }        // input direction
+    public ExtendedReportSpec? ExtendedOutputReport { get; }  // output direction
+    public bool HasExtendedInput { get; }
+    public bool HasExtendedOutput { get; }
 }
 ```
 

@@ -31,6 +31,50 @@ public enum HMOutputSource : byte
 
 Subscribe at any time after `HMContext.CreateController` returns. Unsubscribe before disposing the controller, or just rely on dispose to break the event-source link. Multiple subscribers work; each gets a copy of the invocation.
 
+### `OutputDecoded` (v1.3.5+)
+
+For profiles whose JSON declares an `extendedOutputReport` block (Sony BT family in v1.3.5; future profiles via JSON only), the SDK additionally raises a parsed-field event whenever an inbound output report matches the declared report ID:
+
+```csharp
+public event EventHandler<HMOutputDecodedEventArgs>? OutputDecoded;
+
+public sealed class HMOutputDecodedEventArgs : EventArgs
+{
+    public byte ReportId { get; init; }
+    public IReadOnlyDictionary<string, object> Fields { get; init; } = null!;
+    public ReadOnlyMemory<byte> RawBytes { get; init; }
+    public bool CrcValid { get; init; } = true;
+}
+```
+
+`Fields` is keyed by the profile JSON's `semantic` names. Field-type → runtime-type mapping:
+
+| JSON `type` | `Fields[semantic]` runtime type |
+|---|---|
+| `uint8`, `uint8-rolling` | `byte` |
+| `uint8-axis` | `float` (mapped from byte via the declared center) |
+| `uint8-trigger` | `float` (mapped from byte / 255) |
+| `rgb24` | `byte[3]` (R, G, B) |
+| `bytes-passthrough` | `byte[]` (length per the declared range) |
+| `button-mask` | `List<string>` of pressed-button names |
+
+Both `OutputReceived` (raw) and `OutputDecoded` (parsed) fire on every matching report — choose whichever the consumer needs. Pure raw consumers can ignore `OutputDecoded`; consumers wanting named field access can ignore `OutputReceived`. `CrcValid` reports the result of any `crc32-le` field declared in the spec; consumers decide whether to act on a mismatch.
+
+```csharp
+controller.OutputDecoded += (sender, e) =>
+{
+    if (e.Fields.TryGetValue("leftMotor", out var lm)
+        && e.Fields.TryGetValue("rightMotor", out var rm))
+    {
+        Console.WriteLine($"[rumble] L={lm} R={rm}");
+    }
+    if (e.Fields.TryGetValue("lightbar", out var rgb) && rgb is byte[] c)
+    {
+        Console.WriteLine($"[lightbar] #{c[0]:X2}{c[1]:X2}{c[2]:X2}");
+    }
+};
+```
+
 ---
 
 ## Sources
@@ -155,6 +199,38 @@ Dispose latency: cancel-token-driven. The output thread waits on `_outputCts.Tok
 ---
 
 ## Consumer decode patterns
+
+### Pattern: parsed-field subscription (v1.3.5+)
+
+For profiles with `extendedOutputReport`, the simplest path is to subscribe to `OutputDecoded` and read named values directly. No byte-offset knowledge in the consumer:
+
+```csharp
+ctrl.OutputDecoded += (_, e) =>
+{
+    if (e.Fields.TryGetValue("rightMotor", out var rm))   ApplyHighFreqMotor((byte)rm);
+    if (e.Fields.TryGetValue("leftMotor",  out var lm))   ApplyLowFreqMotor((byte)lm);
+    if (e.Fields.TryGetValue("lightbar",   out var rgb)
+        && rgb is byte[] c)                                ApplyLightbar(c[0], c[1], c[2]);
+    if (e.Fields.TryGetValue("rightTriggerEffect", out var rte)
+        && rte is byte[] rteBytes)                         ApplyAdaptiveTriggerR(rteBytes);
+};
+```
+
+Pair with `HMOutputEncoder.Encode` to drive a real device from synthesized state without reimplementing byte layouts:
+
+```csharp
+var fields = new Dictionary<string, object>
+{
+    { "btTag",       (byte)0x02 },
+    { "validFlag0",  (byte)0xFF },
+    { "validFlag1",  (byte)0xF7 },
+    { "rightMotor",  (byte)200 },
+    { "leftMotor",   (byte)64 },
+    { "lightbar",    new byte[] { 0xFF, 0x00, 0x80 } },
+};
+byte[] wireBytes = HMOutputEncoder.Encode(profile, fields);
+// Hand wireBytes to a raw-HID write into the real device.
+```
 
 ### Pattern: dispatch by (Source, ReportId)
 

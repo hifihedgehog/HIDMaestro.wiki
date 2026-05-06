@@ -104,9 +104,82 @@ The `misc/` vendor catches everything else &mdash; arcade controllers, niche rac
 | `buttonMap` | int[] \| null | identity | Optional remapping table. Index = `HMButton` bit position; value = descriptor button index. Sony profiles use this to swap A/B/X/Y &harr; Cross/Circle/Square/Triangle. `-1` means "abstract bit not in this descriptor". |
 | `axisMap` | object \| null | heuristic | Axis semantic override. Keys are hex HID usage codes (`"0x32"` for Z); values are semantic names (`"leftStickX"`, `"rightTrigger"`). Sony profiles override `Z/Rz &rarr; rightStick`. |
 | `triggerButtons` | int[] \| null | null | Two-element array `[LT_button_index, RT_button_index]`. When triggers are nonzero, the corresponding buttons engage automatically (DS4/DualSense L2/R2 digital buttons). |
+| `extendedReport` | object \| null | null | v1.3.5+. Vendor-blob input layout. When present, `HMController.SubmitState` packs reports per the field list rather than via the descriptor-driven encoder. Used for profiles where the descriptor declares a single opaque vendor-defined field (Sony BT 0x31, future profiles with similar shape). See section below. |
+| `extendedOutputReport` | object \| null | null | v1.3.5+. Vendor-blob output layout. When present, the SDK decodes incoming output reports of the declared report ID and surfaces parsed-field events via `HMController.OutputDecoded`. Pairs with `HMOutputEncoder.Encode` for the inverse direction. |
 | `notes` | string \| null | null | Implementation notes, descriptor provenance, quirks. Free-form. |
 
 The full JSON Schema lives in `profiles/schema.json`.
+
+---
+
+## Vendor-blob fields (`extendedReport` / `extendedOutputReport`)
+
+Some controllers' descriptors declare their input as a single opaque vendor-defined field — Sony BT (DualSense, DualSense Edge, DS4 BT) is the canonical example, but Switch Pro and various wheels follow the same pattern. The descriptor doesn't say which bytes carry sticks vs buttons vs gyro vs CRC; the wire format is firmware convention.
+
+Pre-v1.3.5 the SDK couldn't pack these — it would fall back to whatever simpler input report the descriptor declared first (Sony BT: Report 1, 9 bytes), which Steam Input misclassified and parsers like `dualsense-tester` couldn't read. v1.3.5 makes the byte layout data: profile JSON describes every field's type, position, and bit range; the SDK walks the field list as a generic codec.
+
+```jsonc
+"extendedReport": {
+  "reportId": "0x31",     // hex string; emitted as the report ID byte
+  "size": 78,             // total bytes including report ID at byte 0
+  "fields": [
+    { "byte":  1, "type": "uint8-rolling", "semantic": "btSeqTag", "initial": 0 },
+    { "byte":  2, "type": "uint8-axis",    "semantic": "leftStickX",  "center": 128 },
+    { "byte":  3, "type": "uint8-axis",    "semantic": "leftStickY",  "center": 128 },
+    { "byte":  6, "type": "uint8-trigger", "semantic": "leftTrigger" },
+    { "byte":  9, "bits": "0-3", "type": "hat-octant", "semantic": "hat", "neutralValue": 8 },
+    { "byte":  9, "bits": "4-7", "type": "button-mask", "buttons": ["X","A","B","Y"] },
+    { "byte": 10, "type": "button-mask",
+      "buttons": ["LeftBumper","RightBumper","_","_","Back","Start","LeftStick","RightStick"] },
+    { "bytes": "74-77", "type": "crc32-le",
+      "scope": { "prefix": [161, 49], "from": 1, "to": 73 } }
+  ]
+}
+```
+
+### Field types
+
+| Type | Direction | Semantics |
+|---|---|---|
+| `uint8` | both | Plain byte; encode reads `Initial`, decode returns `byte` |
+| `uint8-rolling` | both | Per-controller monotonic counter (input); plain byte (output) |
+| `uint8-axis` | both | Bipolar axis. Encode: `byte = center + clamp(value, ±1) × 127`. Decode: `value = (byte - center) / 127.0` (returns `float`) |
+| `uint8-trigger` | both | Unipolar 0..255 axis. Encode/decode mirror with /255 |
+| `hat-octant` | both | 4-bit hat in declared bit range. `HMHat.None` → `neutralValue` (typically 8); 1..8 → 0..7 |
+| `button-mask` | both | Named-button bitmask. `buttons` is an ordered list of `HMButton` names (LSB-first within the declared bit range). `"_"` is a placeholder slot |
+| `rgb24` | output | 3 contiguous bytes packed as R, G, B |
+| `crc32-le` | both | CRC-32/ISO-HDLC (poly 0xEDB88320) over `scope.prefix` + report bytes `[scope.from..scope.to]`, stored LE in the declared 4-byte range |
+| `bytes-passthrough` | both | Opaque byte slice. `parsed[semantic]` is `byte[]` of the declared range length |
+| `bytes-zero` | encode | Explicit zero-fill (default for unmapped bytes) |
+
+`semantic` is the dictionary key consumers see in `OutputDecoded.Fields` and pass to `HMOutputEncoder.Encode`. Pick names per your domain.
+
+### Field positioning syntax
+
+- `"byte": N` — single byte at offset N (0-indexed; byte 0 is the report ID)
+- `"bytes": "N-M"` — inclusive range [N..M] (used by `crc32-le`, `rgb24`, `bytes-passthrough`)
+- `"bits": "L-H"` — sub-byte bit range [L..H] within the byte/byte-range
+
+### CRC32 scope
+
+```jsonc
+"scope": {
+  "prefix": [161, 49],   // two bytes for Sony BT input: [0xA1, 0x31]
+  "from": 1,             // first byte covered (after report ID)
+  "to":   73             // last byte covered (before CRC field)
+}
+```
+
+Sony's wire-format prefixes:
+- Input report CRC: `[0xA1, reportId]`
+- Output report CRC: `[0xA2, reportId]`
+- Feature report CRC: `[0x53, reportId]` (per dualsense-tester reference impl)
+
+### When to use `extendedReport` vs leave it unset
+
+Set `extendedReport` only when the descriptor's first declared input is an opaque vendor blob and the wire format requires firmware-convention byte placement. For controllers whose descriptors fully describe the input report (Xbox 360 wired, DualSense USB, Switch Pro, every plain-HID gamepad), the descriptor-driven encoder packs correctly without an `extendedReport` block — leave it null/unset.
+
+When `extendedReport` is set, the descriptor should declare the matching report ID first so the kernel HID stack delivers the right ID to consumers. The Sony BT profiles in v1.3.5 reorder their descriptors to put Report 0x31 INPUT before Report 1.
 
 ---
 
