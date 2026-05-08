@@ -97,6 +97,49 @@ ctrl.SubmitState(new HMGamepadState { HatHundredths = 11250 }); // 112.5° = ESE
 
 `FromDescriptorBuilder` derives `InputReportSize` correctly &mdash; including the +1 byte for the Report ID prefix that `AddPidFfbBlock` would inject if you called it. See [[HID Descriptor Builder]].
 
+### More than 4 sticks + 2 triggers (v1.3.8)
+
+Profiles whose descriptor declares analog axes beyond the standard 4 sticks + 2 triggers &mdash; throttle quadrants, racing wheels with separate brake/throttle/clutch pedals, HOTAS systems with rudder pedals &mdash; declare each by HID usage with `AddAxis` and consumers drive them through `HMGamepadState.ExtraAxes`.
+
+```csharp
+var quadrant = new HMProfileBuilder()
+    .Id("custom-throttle-quadrant")
+    .Vid(0x0483).Pid(0x0010)
+    .ProductString("Throttle Quadrant")
+    .Type("hotas")
+    .FromDescriptorBuilder(new HidDescriptorBuilder()
+        .Joystick()
+        .AddStick("Left", 16)                  // primary X/Y
+        .AddAxis(HMAxis.Slider,   bits: 8)     // throttle slider 1
+        .AddAxis(HMAxis.Throttle, bits: 8)     // throttle 2
+        .AddAxis(HMAxis.Rudder,   bits: 8)     // rudder pedal
+        .AddAxis(HMAxis.Brake,    bits: 8)     // toe brake
+        .AddButtons(20).AddHat())
+    .Build();
+
+using var ctrl = ctx.CreateController(quadrant);
+
+// Discovery: list every axis the descriptor exposes
+foreach (var a in quadrant.AvailableAxes) Console.WriteLine($"  {a}");
+
+// Drive every axis in one frame. Allocate the dictionary once and reuse —
+// null on the hot path is free (encoder skips the dict walk).
+var extra = new Dictionary<HMAxis, float>
+{
+    [HMAxis.Slider]   = 0.75f,
+    [HMAxis.Throttle] = 1.00f,
+    [HMAxis.Rudder]   = 0.25f,
+    [HMAxis.Brake]    = 0.00f,
+};
+ctrl.SubmitState(new HMGamepadState
+{
+    LeftStickX = 0.10f, LeftStickY = -0.30f,
+    ExtraAxes  = extra,
+});
+```
+
+When an axis is reachable through both a semantic slot AND `ExtraAxes`, the explicit `ExtraAxes` write wins. Documented contract: explicit beats implicit. See [[SDK Reference]] for the `HMAxis` enum and full `ExtraAxes` semantics.
+
 ### Adding force feedback
 
 ```csharp

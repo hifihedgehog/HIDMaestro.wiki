@@ -85,6 +85,37 @@ For separate triggers on Xbox profiles, the catalog uses 8-bit Vx/Vy velocity us
 
 ---
 
+## `AddAxis(axis, bits, logicalMin, logicalMax)` (v1.3.8)
+
+Adds an analog axis identified by HID usage. Covers everything outside the standard sticks-and-triggers layout: throttle sliders, rudders, separate brake/throttle/clutch pedals, steering wheels, flight-stick rudder pedals, and the rest of the `HMAxis` enum.
+
+```csharp
+// HOTAS-shape with throttle slider, rudder pedal, secondary throttle
+.Joystick()
+.AddStick("Left", 16)
+.AddAxis(HMAxis.Slider,   bits: 8)              // throttle slider on stick base
+.AddAxis(HMAxis.Rudder,   bits: 8)              // separate rudder pedal
+.AddAxis(HMAxis.Throttle, bits: 8)              // secondary autopilot throttle
+.AddButtons(12).AddHat()
+
+// Racing wheel with three pedals + 16-bit centered steering
+.Joystick()
+.AddAxis(HMAxis.Wheel, bits: 16,
+         logicalMin: -32768, logicalMax: 32767) // signed centered steering
+.AddAxis(HMAxis.Accelerator, bits: 8)
+.AddAxis(HMAxis.Brake,       bits: 8)
+.AddAxis(HMAxis.Clutch,      bits: 8)
+.AddButtons(20)
+```
+
+`bits` must be a multiple of 8 &mdash; same Chromium-phantom-axis constraint `AddTrigger` enforces. `logicalMin` defaults to `0` and `logicalMax` defaults to `(2^bits) - 1` (the typical convention for unidirectional axes). Pass an explicit signed range when the axis is centered (e.g. a 16-bit steering wheel as `[-32768, 32767]`).
+
+Whatever `HMAxis` value you declare becomes addressable at runtime via `HMGamepadState.ExtraAxes[axis] = value`. `HMProfile.AvailableAxes` enumerates every `HMAxis` declared in the profile so consumer UIs can render the right axis-mapping widget per profile without hardcoding which usages a given device exposes. See [[SDK Reference]] for the consumer-side surface.
+
+The classifier still maps the standard usages into semantic slots when present (`X` &rarr; `LeftStickX`, `Z` &rarr; `LeftTrigger` for trigger-shaped fields, `Slider` &rarr; `LeftTrigger` when no `Z` is declared, etc.) so the simple `state.LeftStickX = ...` API works for ordinary gamepads regardless of which path the descriptor was built through.
+
+---
+
 ## `AddButtons(count)`
 
 Adds N buttons (Button Page, Usages 1..N, 1 bit each).

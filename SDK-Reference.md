@@ -236,12 +236,63 @@ public struct HMGamepadState
     public float?  HatDegrees;     // 0 = North, clockwise. [0, 360)
     public int?    HatHundredths;  // hundredths of a degree, 0..35999
     public ushort? HatRaw;         // raw descriptor field value (LogicalMin..LogicalMax)
+
+    public Dictionary<HMAxis, float>? ExtraAxes;  // arbitrary analog axes by HID usage
 }
 ```
 
 Sticks and triggers normalize to `[-1, +1]` and `[0, 1]` respectively. The SDK clamps and maps to whatever the profile descriptor declares (8-bit, 10-bit, 12-bit, 16-bit). HID Y-axis direction is descriptor-defined, not a universal convention &mdash; the SDK contract is "caller's `LeftStickY = +1` becomes HID logical max for that field". For Xbox profiles where logical max = up that matches XInput convention.
 
 For features `HMGamepadState` does not model, use `SubmitRawReport` with bytes you assembled per the profile's descriptor.
+
+### `ExtraAxes` &mdash; arbitrary analog axes by HID usage (v1.3.8)
+
+The standard 4 sticks + 2 triggers cover ordinary gamepads. Flight sticks with a throttle slider, racing wheels with separate brake/throttle/clutch pedals, HOTAS systems with a rudder pedal &mdash; these declare more analog inputs in their HID descriptor than the standard slot set can address. `ExtraAxes` is a `Dictionary<HMAxis, float>?` keyed by HID usage; each value normalizes to `[0.0, 1.0]` and the SDK scales into the descriptor field's logical range.
+
+```csharp
+state.ExtraAxes = new Dictionary<HMAxis, float>
+{
+    [HMAxis.Slider]   = 0.75f,   // throttle slider on a flight stick
+    [HMAxis.Rudder]   = 0.25f,   // rudder pedal
+    [HMAxis.Brake]    = 0.00f,   // separate brake pedal on a wheel
+};
+```
+
+`HMProfile.AvailableAxes` lists every `HMAxis` the descriptor declares so the consumer knows what's drivable. Setting an entry whose usage isn't declared is a no-op &mdash; safe to populate every entry your UI tracks regardless of which axes the active profile actually exposes.
+
+Null `ExtraAxes` is the hot-path-cost-free common case: the encoder's dictionary walk is gated on `extraAxes != null && Count > 0`. Allocate the dictionary once in your input pump and reuse.
+
+When an axis is reachable through both a semantic slot and `ExtraAxes` (for example, a flight stick's `Slider` also resolves to `LeftTrigger` through the v1.3.8 classifier extension), `ExtraAxes` runs LAST and wins. Documented contract: explicit beats implicit.
+
+### `HMAxis` enum
+
+```csharp
+public enum HMAxis : ushort
+{
+    None = 0,
+
+    // Generic Desktop (page 0x01) &mdash; (page << 8 | usage)
+    X = 0x0130, Y = 0x0131, Z = 0x0132, Rx = 0x0133, Ry = 0x0134, Rz = 0x0135,
+    Slider = 0x0136, Dial = 0x0137, Wheel = 0x0138,
+    Vx = 0x0140, Vy = 0x0141, Vz = 0x0142,
+    Vbrx = 0x0143, Vbry = 0x0144, Vbrz = 0x0145, Vno = 0x0146,
+
+    // Simulation Controls (page 0x02)
+    Aileron = 0x02B0, AileronTrim = 0x02B1, AntiTorque = 0x02B2,
+    CollectiveControl = 0x02B5, DiveBrake = 0x02B6,
+    Elevator = 0x02B8, ElevatorTrim = 0x02B9,
+    Rudder = 0x02BA, Throttle = 0x02BB,
+    LandingGear = 0x02BE, ToeBrake = 0x02BF,
+    WingFlaps = 0x02C3, Accelerator = 0x02C4, Brake = 0x02C5,
+    Clutch = 0x02C6, Shifter = 0x02C7, Steering = 0x02C8,
+    TurretDirection = 0x02C9, BarrelElevation = 0x02CA,
+    DivePlane = 0x02CB, Ballast = 0x02CC,
+    BicycleCrank = 0x02CD, HandleBars = 0x02CE,
+    FrontBrake = 0x02CF, RearBrake = 0x02D0,
+}
+```
+
+The enum value encodes `(UsagePage << 8) | Usage` so it's a stable identifier consumers can switch on. Generic Desktop covers stick, trigger, slider, dial, wheel, and the velocity (Vx/Vy/Vz/Vbrx/Vbry/Vbrz/Vno) usages. Simulation Controls covers the analog flight, automotive, marine, and cycling control set.
 
 ### Hat priority chain (v1.3.4)
 
@@ -332,6 +383,7 @@ public sealed class HMProfile
     // Parsed layout
     public int   ButtonCount { get; }
     public int   AxisCount { get; }
+    public IReadOnlyList<HMAxis> AvailableAxes { get; }   // v1.3.8
     public bool  HasHat { get; }
     public int?  HatLogicalMin { get; }
     public int?  HatLogicalMax { get; }
@@ -360,6 +412,10 @@ Profiles are immutable. Mutation goes through `HMProfileBuilder.FromProfile(exis
 `ButtonMap` is the optional remapping table from `HMButton` bit position (index into the array) to descriptor button index (the value). Null = identity (Xbox layout). Sony's table reorders so Cross/Circle/Square/Triangle land at the right bit.
 
 `AxisMap` is the optional axis semantic override. Keys are hex HID usage codes (e.g. `"0x32"` for Z), values are semantic names (`"leftStickX"`, `"rightTrigger"`, etc.). Sony profiles override `Z/Rz &rarr; rightStick` and `Rx/Ry &rarr; triggers` because Sony's descriptor uses Generic Desktop usages differently from Xbox's.
+
+`AxisCount` (v1.3.8) is the count of every analog input axis the descriptor declares, not just the ones that resolve to a semantic slot. For SideWinder Force Feedback 2 that's `4` (X, Y, Rz, Slider); for a Logitech G29 with three pedals, `4` (X plus three 8-bit pedals); for an Xbox 360 Wired with the Vx/Vy hidden-trigger pair, `7`. Pre-v1.3.8 the count topped out at the 7 semantic slots (`LeftStickX/Y`, `RightStickX/Y`, `LeftTrigger`, `RightTrigger`, `CombinedTrigger`); on the deployable catalog the v1.3.8 value matches the v1.3.7 value for every profile, but exotic descriptors with more axes (HOTAS quadrants, etc.) now report accurate counts.
+
+`AvailableAxes` (v1.3.8) is the discovery surface for `HMGamepadState.ExtraAxes`. Returns every `HMAxis` the descriptor declares as an analog input, in descriptor order. Use to drive PadForge-style binding UIs ("Map physical input to virtual axis: \[dropdown of AvailableAxes\]") without hard-coding which axes a given profile exposes. Empty array when the profile has no descriptor.
 
 ---
 
