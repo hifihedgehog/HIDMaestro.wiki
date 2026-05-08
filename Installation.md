@@ -35,7 +35,7 @@ The SDK is distributed as `HIDMaestro.Core.dll`. Until a NuGet feed is published
 </ItemGroup>
 ```
 
-The DLL is single-file: 226 profile JSONs, the UMDF2 driver binaries (`HIDMaestro.dll`, `HMXInput.dll`), the helper EXE (`hmswd.exe`), the signing toolchain (`signtool.exe`, `Inf2Cat.exe`, the Microsoft hardware-workflow catalog assemblies), and both INFs are all embedded as resources. You ship the SDK; the SDK ships everything else.
+The DLL is single-file: 225 profile JSONs, the UMDF2 driver binaries (`HIDMaestro.dll`, `HMXInput.dll`), the helper EXE (`hmswd.exe`), the signing toolchain (`signtool.exe`, `Inf2Cat.exe`, the Microsoft hardware-workflow catalog assemblies), and both INFs are all embedded as resources. You ship the SDK; the SDK ships everything else.
 
 Target frameworks the consuming `csproj` needs:
 
@@ -57,7 +57,10 @@ using var ctx = new HMContext();
 ctx.LoadDefaultProfiles();
 ctx.InstallDriver();
 using var ctrl = ctx.CreateController(ctx.GetProfile("xbox-360-wired")!);
-ctrl.SubmitState(new HMGamepadState { LeftStickX = 1.0f });
+ctrl.SubmitState(new HMGamepadState
+{
+    Axes = HMGamepadStateHelpers.StandardAxes(ctrl.Profile, leftStickX: 1.0f),
+});
 ```
 
 That's the whole thing. `InstallDriver` is idempotent &mdash; if the package is already in the DriverStore at the same version it returns immediately. The controller is removed when `using` falls out of scope. `joy.cpl` shows "Controller (XBOX 360 For Windows)" while the process is alive.

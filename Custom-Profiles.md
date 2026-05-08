@@ -1,6 +1,6 @@
 # Custom Profiles
 
-Three patterns for building controllers that aren't in the 226-profile catalog: clone-and-modify, build-from-scratch, and spoof. All three use `HMProfileBuilder` plus optionally `HidDescriptorBuilder`. Resulting profiles deploy through the same `HMContext.CreateController` path as catalog entries with no special-casing.
+Three patterns for building controllers that aren't in the 225-profile catalog: clone-and-modify, build-from-scratch, and spoof. All three use `HMProfileBuilder` plus optionally `HidDescriptorBuilder`. Resulting profiles deploy through the same `HMContext.CreateController` path as catalog entries with no special-casing.
 
 For the underlying APIs, see [[SDK Reference]] and [[HID Descriptor Builder]]. This page is the cookbook.
 
@@ -97,9 +97,9 @@ ctrl.SubmitState(new HMGamepadState { HatHundredths = 11250 }); // 112.5° = ESE
 
 `FromDescriptorBuilder` derives `InputReportSize` correctly &mdash; including the +1 byte for the Report ID prefix that `AddPidFfbBlock` would inject if you called it. See [[HID Descriptor Builder]].
 
-### More than 4 sticks + 2 triggers (v1.3.8)
+### More than 4 sticks + 2 triggers
 
-Profiles whose descriptor declares analog axes beyond the standard 4 sticks + 2 triggers &mdash; throttle quadrants, racing wheels with separate brake/throttle/clutch pedals, HOTAS systems with rudder pedals &mdash; declare each by HID usage with `AddAxis` and consumers drive them through `HMGamepadState.ExtraAxes`.
+Profiles whose descriptor declares analog axes beyond the standard 4 sticks + 2 triggers &mdash; throttle quadrants, racing wheels with separate brake/throttle/clutch pedals, HOTAS systems with rudder pedals &mdash; declare each by HID usage with `AddAxis` and consumers drive them through the same `state.Axes` dict as everything else.
 
 ```csharp
 var quadrant = new HMProfileBuilder()
@@ -124,21 +124,19 @@ foreach (var a in quadrant.AvailableAxes) Console.WriteLine($"  {a}");
 
 // Drive every axis in one frame. Allocate the dictionary once and reuse —
 // null on the hot path is free (encoder skips the dict walk).
-var extra = new Dictionary<HMAxis, float>
+var axes = new Dictionary<HMAxis, float>
 {
+    [HMAxis.X]        = 0.55f,   // stick X, slightly right of center
+    [HMAxis.Y]        = 0.35f,   // stick Y, slightly below center
     [HMAxis.Slider]   = 0.75f,
     [HMAxis.Throttle] = 1.00f,
     [HMAxis.Rudder]   = 0.25f,
     [HMAxis.Brake]    = 0.00f,
 };
-ctrl.SubmitState(new HMGamepadState
-{
-    LeftStickX = 0.10f, LeftStickY = -0.30f,
-    ExtraAxes  = extra,
-});
+ctrl.SubmitState(new HMGamepadState { Axes = axes });
 ```
 
-When an axis is reachable through both a semantic slot AND `ExtraAxes`, the explicit `ExtraAxes` write wins. Documented contract: explicit beats implicit. See [[SDK Reference]] for the `HMAxis` enum and full `ExtraAxes` semantics.
+Every analog input lives in `state.Axes` keyed by `HMAxis` &mdash; sticks, triggers, sliders, pedals, simulation usages all share the same surface. Setting an entry whose usage isn't declared is a no-op, so consumer UIs can populate every axis they track without checking which ones the active profile actually exposes. See [[SDK Reference]] for the `HMAxis` enum and the full `Layout` schema for kind-aware discovery.
 
 ### Adding force feedback
 
@@ -316,11 +314,12 @@ Lands in architecture group 1. DirectInput PID FFB enabled; consumer must call `
 ```csharp
 ctrl.SubmitState(new HMGamepadState
 {
-    LeftStickX = 0.5f,
-    LeftStickY = -0.7f,
-    LeftTrigger = 0.3f,
+    Axes = HMGamepadStateHelpers.StandardAxes(ctrl.Profile,
+        leftStickX: 0.75f,           // [0..1] uniform; 0.5 = center
+        leftStickY: 0.15f,
+        leftTrigger: 0.3f),
     Buttons = HMButton.A | HMButton.LeftBumper,
-    HatDegrees = 90f,    // East
+    HatDegrees = 90f,                // East
 });
 ```
 

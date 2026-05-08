@@ -35,7 +35,7 @@ Safe to call on every startup. Returns the number restored. See [[OEM Name Overr
 
 ```csharp
 using var ctx = new HMContext();
-int loaded = ctx.LoadDefaultProfiles();   // returns 226
+int loaded = ctx.LoadDefaultProfiles();   // returns 225
 ```
 
 `HMContext` is the SDK's process-wide entry point. The constructor is cheap &mdash; it kicks off three background prewarm tasks (driver-payload extraction to `%TEMP%`, profile catalog parse, GameInput service warm-up) but doesn't block.
@@ -133,16 +133,18 @@ while (sw.Elapsed < TimeSpan.FromSeconds(5))
 
     ctrl0.SubmitState(new HMGamepadState
     {
-        LeftStickX = MathF.Cos(angle),
-        LeftStickY = MathF.Sin(angle),
-        Buttons = HMButton.Cross,                // Sony alias for HMButton.A
+        Axes = HMGamepadStateHelpers.StandardAxes(ctrl0.Profile,
+            leftStickX: (MathF.Cos(angle) + 1) / 2,    // [0..1] uniform; 0.5 = center
+            leftStickY: (MathF.Sin(angle) + 1) / 2),
+        Buttons = HMButton.Cross,                       // Sony alias for HMButton.A
         Hat = HMHat.North,
     });
 
     ctrl1.SubmitState(new HMGamepadState
     {
-        LeftTrigger = t,
-        RightTrigger = 1 - t,
+        Axes = HMGamepadStateHelpers.StandardAxes(ctrl1.Profile,
+            leftTrigger: t,
+            rightTrigger: 1 - t),
         Buttons = HMButton.A | HMButton.Start,
     });
 
@@ -150,7 +152,9 @@ while (sw.Elapsed < TimeSpan.FromSeconds(5))
 }
 ```
 
-`HMGamepadState` is the abstract input frame. Sticks are `[-1..+1]`, triggers `[0..1]`, buttons a flags bitmask, hat a cardinal/diagonal enum. The SDK encodes into the active profile's HID descriptor &mdash; you don't need to know whether the target is a DualSense, Xbox 360, or arcade stick.
+`HMGamepadState` is the abstract input frame. Analog inputs live in a single `Dictionary<HMAxis, float> Axes` keyed by HID usage; values normalize to `[0..1]` (0.5 = centered for signed axes, 0.0 = released for unsigned). Buttons stay as a flags bitmask, hat as a cardinal/diagonal enum. The SDK encodes into the active profile's HID descriptor &mdash; you don't need to know whether the target is a DualSense, Xbox 360, or arcade stick.
+
+For the common 4-stick + 2-trigger gamepad shape, `HMGamepadStateHelpers.StandardAxes(profile, ...)` resolves the canonical `(LX, LY, RX, RY, LT, RT)` slots into the right axis keys per profile (Sony's Z=right-stick, Rx=left-trigger axis map is honored). For HOTAS / wheel / pedal devices, drive any descriptor-declared usage directly: `state.Axes[HMAxis.Slider] = 0.7f`.
 
 For features the abstract struct doesn't model (DualSense touchpad coordinates, gyro/accel, vendor extensions), use `SubmitRawReport` with bytes you assembled yourself.
 

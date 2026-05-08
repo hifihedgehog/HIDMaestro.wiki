@@ -326,7 +326,7 @@ The driver's stale-handle recovery loop (close + re-open every 500 reads / write
 
 ## Concrete example: input frame
 
-For a DualSense controller (controller index 3) submitting `LeftStickX = 0.5, RightTrigger = 0.7, Buttons = HMButton.A | HMButton.LeftBumper`:
+For a DualSense controller (controller index 3) submitting a state with the left stick X slightly right of center and the right trigger pressed (`HMGamepadStateHelpers.StandardAxes(profile, leftStickX: 0.75f, rightTrigger: 0.7f)`) plus `Buttons = HMButton.A | HMButton.LeftBumper`:
 
 ```
 Global\HIDMaestroInput3 view (after SDK write):

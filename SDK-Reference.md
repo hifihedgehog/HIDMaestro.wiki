@@ -59,7 +59,7 @@ public int LoadProfilesFromDirectory(string profilesDir);
 
 `GetProfile(id)` looks up by stable ID slug (e.g. `"xbox-360-wired"`, `"dualsense"`, `"thrustmaster-t300rs"`). Returns null if no such profile is loaded. Case-insensitive.
 
-`LoadDefaultProfiles` loads the embedded catalog (226 entries shipping inside `HIDMaestro.Core.dll`) and returns the count added. Skips IDs already loaded.
+`LoadDefaultProfiles` loads the embedded catalog (225 entries shipping inside `HIDMaestro.Core.dll`) and returns the count added. Skips IDs already loaded.
 
 `LoadProfilesFromDirectory(path)` loads `*.json` from a directory matching the [[Profile System]] schema. Useful for shipping a curated subset, or for hot-loading runtime-modified profiles. Schema validation files (`schema.json`) are skipped. Does not auto-load the embedded catalog &mdash; call both if you want catalog + custom.
 
@@ -223,46 +223,55 @@ The abstract input frame.
 ```csharp
 public struct HMGamepadState
 {
-    public float LeftStickX;     // [-1, +1], 0 centered
-    public float LeftStickY;     // [-1, +1], 0 centered, +1 = up
-    public float RightStickX;
-    public float RightStickY;
-    public float LeftTrigger;    // [0, 1], 0 released
-    public float RightTrigger;
+    public Dictionary<HMAxis, float>? Axes;   // every analog input, keyed by HID usage
 
-    public HMButton Buttons;     // bitmask
-    public HMHat Hat;            // 8-direction enum
+    public HMButton Buttons;                  // bitmask
+    public HMHat Hat;                         // 8-direction enum
 
-    public float?  HatDegrees;     // 0 = North, clockwise. [0, 360)
-    public int?    HatHundredths;  // hundredths of a degree, 0..35999
-    public ushort? HatRaw;         // raw descriptor field value (LogicalMin..LogicalMax)
+    public float?  HatDegrees;                // 0 = North, clockwise. [0, 360)
+    public int?    HatHundredths;             // hundredths of a degree, 0..35999
+    public ushort? HatRaw;                    // raw descriptor field value (LogicalMin..LogicalMax)
 
-    public Dictionary<HMAxis, float>? ExtraAxes;  // arbitrary analog axes by HID usage
+    // Sony-specific surface (touchpad, IMU, battery) keeps native representation.
+    // See HMGamepadState.cs for the full set of fields.
 }
 ```
 
-Sticks and triggers normalize to `[-1, +1]` and `[0, 1]` respectively. The SDK clamps and maps to whatever the profile descriptor declares (8-bit, 10-bit, 12-bit, 16-bit). HID Y-axis direction is descriptor-defined, not a universal convention &mdash; the SDK contract is "caller's `LeftStickY = +1` becomes HID logical max for that field". For Xbox profiles where logical max = up that matches XInput convention.
-
-For features `HMGamepadState` does not model, use `SubmitRawReport` with bytes you assembled per the profile's descriptor.
-
-### `ExtraAxes` &mdash; arbitrary analog axes by HID usage (v1.3.8)
-
-The standard 4 sticks + 2 triggers cover ordinary gamepads. Flight sticks with a throttle slider, racing wheels with separate brake/throttle/clutch pedals, HOTAS systems with a rudder pedal &mdash; these declare more analog inputs in their HID descriptor than the standard slot set can address. `ExtraAxes` is a `Dictionary<HMAxis, float>?` keyed by HID usage; each value normalizes to `[0.0, 1.0]` and the SDK scales into the descriptor field's logical range.
+`Axes` is the single drive surface for every analog input (v1.3.9). Values are uniformly `[0.0, 1.0]`: 0.5 is centered for signed axes (sticks, twist rudders), 0.0 is released for unsigned axes (triggers, throttles, sliders, pedals). The SDK iterates each declared analog field in the active profile's descriptor, reads the dict by HID usage, and writes the report. Axes the consumer doesn't write default to centered (signed) or released (unsigned); axes the descriptor doesn't declare are silently ignored.
 
 ```csharp
-state.ExtraAxes = new Dictionary<HMAxis, float>
+// HOTAS with stick + slider + rudder + throttle, all in one dict
+state.Axes = new Dictionary<HMAxis, float>
 {
-    [HMAxis.Slider]   = 0.75f,   // throttle slider on a flight stick
+    [HMAxis.X]        = 0.55f,   // stick X, slightly right of center
+    [HMAxis.Y]        = 0.35f,   // stick Y, slightly below center
+    [HMAxis.Slider]   = 0.75f,   // throttle slider
     [HMAxis.Rudder]   = 0.25f,   // rudder pedal
-    [HMAxis.Brake]    = 0.00f,   // separate brake pedal on a wheel
+    [HMAxis.Throttle] = 1.00f,   // secondary throttle full
 };
 ```
 
-`HMProfile.AvailableAxes` lists every `HMAxis` the descriptor declares so the consumer knows what's drivable. Setting an entry whose usage isn't declared is a no-op &mdash; safe to populate every entry your UI tracks regardless of which axes the active profile actually exposes.
+Null `Axes` is the hot-path-cost-free idle case: the encoder's dict walk is gated on `axes != null && Count > 0`. Allocate the dict once in your input pump and reuse.
 
-Null `ExtraAxes` is the hot-path-cost-free common case: the encoder's dictionary walk is gated on `extraAxes != null && Count > 0`. Allocate the dictionary once in your input pump and reuse.
+For features `HMGamepadState` does not model (Sony touchpad finger coordinates, gyro/accel for non-IMU profiles, vendor extensions), use `SubmitRawReport` with bytes you assembled per the profile's descriptor.
 
-When an axis is reachable through both a semantic slot and `ExtraAxes` (for example, a flight stick's `Slider` also resolves to `LeftTrigger` through the v1.3.8 classifier extension), `ExtraAxes` runs LAST and wins. Documented contract: explicit beats implicit.
+### `HMGamepadStateHelpers.StandardAxes` &mdash; ergonomic 6-slot shortcut
+
+Most consumers want the canonical `(LX, LY, RX, RY, LT, RT)` convention. The static helper resolves those into the active profile's actual axis keys (Sony's Z=right-stick, Rx=left-trigger axis map is honored automatically) and returns a fresh dict ready to assign to `state.Axes`.
+
+```csharp
+ctrl.SubmitState(new HMGamepadState
+{
+    Axes = HMGamepadStateHelpers.StandardAxes(ctrl.Profile,
+        leftStickX: 0.5f, leftStickY: 0.5f,
+        rightStickX: 0.5f, rightStickY: 0.5f,
+        leftTrigger: 0.0f, rightTrigger: 0.0f),
+    Buttons = HMButton.A,
+    Hat = HMHat.North,
+});
+```
+
+Use the helper for tests and demos. For 1000 Hz hot paths, allocate one `Dictionary<HMAxis, float>` and update entries directly by HMAxis key &mdash; same code path, no per-frame dict allocation. Discover which axes a profile exposes via `HMProfile.Sticks` / `HMProfile.Triggers` (variable-length lists derived from the layout's role tags) or `HMProfile.AvailableAxes` (every `HMAxis` the descriptor declares).
 
 ### `HMAxis` enum
 
@@ -383,19 +392,28 @@ public sealed class HMProfile
     // Parsed layout
     public int   ButtonCount { get; }
     public int   AxisCount { get; }
-    public IReadOnlyList<HMAxis> AvailableAxes { get; }   // v1.3.8
+    public IReadOnlyList<HMAxis> AvailableAxes { get; }
     public bool  HasHat { get; }
     public int?  HatLogicalMin { get; }
     public int?  HatLogicalMax { get; }
     public int   StickBits { get; }
     public int   TriggerBits { get; }
 
+    // v1.3.9 — authored physical layout (discriminated union, 16 kinds)
+    public HMLayout? Layout { get; }
+    public IReadOnlyList<HMSimpleStick>   Sticks { get; }    // derived from Layout role tags
+    public IReadOnlyList<HMSimpleTrigger> Triggers { get; }
+    public int StickCount { get; }
+    public int TriggerCount { get; }
+    // Per-kind accessors: AsGamepad(), AsWheel(), AsHotas(), ... return the
+    // concrete HMLayout subtype when Layout matches that kind, else null.
+
     // Customization tables
     public int[]?                       ButtonMap { get; }
     public Dictionary<string,string>?   AxisMap { get; }
     public string?                      Notes { get; }
 
-    // v1.3.5 — vendor-blob layout (null when the profile JSON has none)
+    // Vendor-blob layout (null when the profile JSON has none)
     public ExtendedReportSpec? ExtendedReport { get; }        // input direction
     public ExtendedReportSpec? ExtendedOutputReport { get; }  // output direction
     public bool HasExtendedInput { get; }
@@ -413,9 +431,40 @@ Profiles are immutable. Mutation goes through `HMProfileBuilder.FromProfile(exis
 
 `AxisMap` is the optional axis semantic override. Keys are hex HID usage codes (e.g. `"0x32"` for Z), values are semantic names (`"leftStickX"`, `"rightTrigger"`, etc.). Sony profiles override `Z/Rz &rarr; rightStick` and `Rx/Ry &rarr; triggers` because Sony's descriptor uses Generic Desktop usages differently from Xbox's.
 
-`AxisCount` (v1.3.8) is the count of every analog input axis the descriptor declares, not just the ones that resolve to a semantic slot. For SideWinder Force Feedback 2 that's `4` (X, Y, Rz, Slider); for a Logitech G29 with three pedals, `4` (X plus three 8-bit pedals); for an Xbox 360 Wired with the Vx/Vy hidden-trigger pair, `7`. Pre-v1.3.8 the count topped out at the 7 semantic slots (`LeftStickX/Y`, `RightStickX/Y`, `LeftTrigger`, `RightTrigger`, `CombinedTrigger`); on the deployable catalog the v1.3.8 value matches the v1.3.7 value for every profile, but exotic descriptors with more axes (HOTAS quadrants, etc.) now report accurate counts.
+`AxisCount` is the count of every analog input axis the descriptor declares. For SideWinder Force Feedback 2 that's `4` (X, Y, Rz, Slider); for a Logitech G29 with three pedals, `4` (X plus three 8-bit pedals); for an Xbox 360 Wired with the Vx/Vy hidden-trigger pair, `7`.
 
-`AvailableAxes` (v1.3.8) is the discovery surface for `HMGamepadState.ExtraAxes`. Returns every `HMAxis` the descriptor declares as an analog input, in descriptor order. Use to drive PadForge-style binding UIs ("Map physical input to virtual axis: \[dropdown of AvailableAxes\]") without hard-coding which axes a given profile exposes. Empty array when the profile has no descriptor.
+`AvailableAxes` returns every `HMAxis` the descriptor declares as an analog input, in descriptor order. Combined with `state.Axes`, this is the discovery + drive pair for descriptor-aware binding UIs ("Map physical input to virtual axis: \[dropdown of AvailableAxes\]") without hard-coding which axes a given profile exposes. Empty array when the profile has no descriptor.
+
+### `Layout` and the simple-slot framework (v1.3.9)
+
+`HMProfile.Layout` is a discriminated union with 16 concrete kinds: `gamepad`, `joystick`, `flight_stick`, `hotas`, `wheel`, `pedals`, `shifter`, `handbrake`, `single_axis_accessory`, `arcade_stick`, `dance_pad`, `guitar`, `motion_wand`, `remote`, `controller_adapter`, `unspecified`. Each kind carries the structured fields that make sense for it (sticks, triggers, pedals, wheel rotation range, hat location, paddle count, rumble kind, IMU presence). Consumers render the right widget per profile by matching the layout's kind:
+
+```csharp
+switch (pad.Layout)
+{
+    case HMWheelLayout w:
+        RenderWheelGauge(w.RotationRangeDegrees, w.Pedals);
+        break;
+    case HMHotasLayout h:
+        RenderHotasView(h.Stick, h.ThrottlePrimary, h.StickRudder);
+        break;
+    case HMGamepadLayout g:
+    default:
+        RenderStandardGamepad();
+        break;
+}
+```
+
+For consumers that just want "give me sticks and triggers for the simple framework," `Profile.Sticks` and `Profile.Triggers` are variable-length lists derived deterministically from the layout's role tags:
+
+- Gamepad &rarr; 2 sticks + 2 triggers.
+- Wheel + 3 pedals &rarr; 1 stick (steering on `XAxis`, clutch on `YAxis`) + 2 triggers (accelerator, brake).
+- Pedals-only box &rarr; 0 sticks + 2 or 3 triggers.
+- Stick-only joystick &rarr; 1 stick + 0 triggers (or 1 throttle if the layout declares one).
+
+Each entry surfaces the `HMAxis` key the consumer writes through. `HMGamepadStateHelpers.StandardAxes(profile, leftStickX, leftStickY, ..., leftTrigger, rightTrigger)` maps the canonical 6-slot convention into the right axis keys for the active profile (so a Sony pad's Z=right-stick mapping is honored automatically).
+
+Profiles whose physical layout is unknown or undocumented declare `kind: "unspecified"` (`HMUnspecifiedLayout`); 30 of the 126 shipped profiles fall into this bucket rather than fabricate a layout. The classifier still resolves their descriptor's standard usages into the simple slots.
 
 ---
 

@@ -110,9 +110,9 @@ Adds an analog axis identified by HID usage. Covers everything outside the stand
 
 `bits` must be a multiple of 8 &mdash; same Chromium-phantom-axis constraint `AddTrigger` enforces. `logicalMin` defaults to `0` and `logicalMax` defaults to `(2^bits) - 1` (the typical convention for unidirectional axes). Pass an explicit signed range when the axis is centered (e.g. a 16-bit steering wheel as `[-32768, 32767]`).
 
-Whatever `HMAxis` value you declare becomes addressable at runtime via `HMGamepadState.ExtraAxes[axis] = value`. `HMProfile.AvailableAxes` enumerates every `HMAxis` declared in the profile so consumer UIs can render the right axis-mapping widget per profile without hardcoding which usages a given device exposes. See [[SDK Reference]] for the consumer-side surface.
+Whatever `HMAxis` value you declare becomes addressable at runtime via `state.Axes[axis] = value`. `HMProfile.AvailableAxes` enumerates every `HMAxis` declared in the profile so consumer UIs can render the right axis-mapping widget per profile without hardcoding which usages a given device exposes. See [[SDK Reference]] for the consumer-side surface.
 
-The classifier still maps the standard usages into semantic slots when present (`X` &rarr; `LeftStickX`, `Z` &rarr; `LeftTrigger` for trigger-shaped fields, `Slider` &rarr; `LeftTrigger` when no `Z` is declared, etc.) so the simple `state.LeftStickX = ...` API works for ordinary gamepads regardless of which path the descriptor was built through.
+For the canonical 4-stick + 2-trigger gamepad shape, `HMGamepadStateHelpers.StandardAxes(profile, leftStickX, ..., rightTrigger)` resolves the 6-slot convention into the right `HMAxis` keys for the active profile (Sony's Z=right-stick, Rx=left-trigger axis map is honored automatically). For HOTAS / wheel / pedal devices, drive any descriptor-declared usage directly through `state.Axes`.
 
 ---
 

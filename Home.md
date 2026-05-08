@@ -14,7 +14,7 @@ HIDMaestro creates profile-driven virtual controllers without a kernel driver, a
 
 ---
 
-> **What this is.** A C# SDK and matching UMDF2 driver. Add the SDK to your app, call `HMContext.InstallDriver()` once, and `HMContext.CreateController(profile)` whenever you need a virtual gamepad. Replaces ViGEmBus and vJoy with one user-mode driver, 226 embedded profiles, runtime-built custom profiles, HID PID 1.0 force feedback, and live-swap teardown that does not leak PnP state.
+> **What this is.** A C# SDK and matching UMDF2 driver. Add the SDK to your app, call `HMContext.InstallDriver()` once, and `HMContext.CreateController(profile)` whenever you need a virtual gamepad. Replaces ViGEmBus and vJoy with one user-mode driver, 225 embedded profiles (126 deployable; each with an authored physical-layout block, 96 with full structured layouts and 30 marked `unspecified` rather than fabricated), runtime-built custom profiles, HID PID 1.0 force feedback, and live-swap teardown that does not leak PnP state.
 
 > **What this is not.** A standalone app. There is no UI to drive HIDMaestro on its own &mdash; consumers like [PadForge](https://github.com/hifihedgehog/PadForge) wrap the SDK with their own input pipeline. If you want to use HIDMaestro through a UI, install PadForge.
 
@@ -49,7 +49,7 @@ The public C# surface a consumer talks to. Every method, struct, and event docum
 
 ## Profile system
 
-Every controller HIDMaestro can emulate is a JSON file. 226 ship in the embedded catalog; runtime-built profiles authored via `HMProfileBuilder` work identically.
+Every controller HIDMaestro can emulate is a JSON file. 225 ship in the embedded catalog (126 deployable, the rest placeholders for future descriptor work). Each deployable profile carries an authored `layout` block declaring its physical kind: gamepad, joystick, flight_stick, hotas, wheel, pedals, shifter, handbrake, single_axis_accessory, arcade_stick, dance_pad, guitar, motion_wand, remote, controller_adapter, or unspecified. Runtime-built profiles authored via `HMProfileBuilder` work identically.
 
 | | Page | Description |
 |:---:|------|-------------|
