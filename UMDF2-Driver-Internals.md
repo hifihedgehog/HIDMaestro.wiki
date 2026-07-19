@@ -275,6 +275,22 @@ Created in `EvtDeviceAdd` and joined on stop. Cancellation via `SetEvent(StopEve
 
 ---
 
+## Switch Pro protocol responder
+
+Most profiles are passive: the SDK submits state, the worker completes read requests. The Nintendo Switch Pro Controller (issue #33) is not. Hosts (SDL's `HIDAPI_DriverSwitch`, Steam, BetterJoy) drive a Nintendo init-and-subcommand protocol and stall without a device that answers, so the generic report-builder cannot express it. `driver.c` carries a hardcoded responder keyed on `VID 0x057E && PID 0x2009` (`ctx->SwitchProtocol`), with protocol in code and layout in JSON, the same split as the Sony vendor-blob work.
+
+Three pieces:
+
+- **USB init.** Commands `80 01` / `80 02` / `80 03` get their `81 xx` replies, reporting device type Pro and a stable fabricated MAC.
+- **Subcommands.** Output report `0x01` gets input-report `0x21` replies per the nxbt responder table, including SPI-flash reads served from a fabricated image: factory stick calibration (center `0x800`, range `0x600`) and IMU coefficients (`0x4000` accel, `0x343B` gyro) chosen so SDL's `LoadIMUCalibration` / `LoadStickCalibration` math reduces exactly to its own default scales. Unknown subcommands get a generic ACK rather than nxbt's silent ignore, because SDL retries an unanswered subcommand for ~500 ms where the Switch console does not.
+- **0x30 streaming.** A dedicated `SwitchStreamProc` thread serves input report `0x30` at the wire's ~60 Hz cadence (15 ms), reading the latest consumer-submitted body via `SwitchFillLatestState` and stamping live timer and battery bytes over it. Subcommand replies preempt the stream via `SwitchQueueReply`.
+
+`SwitchStreamProc` and the worker thread both touch `ctx->SharedMemPtr`. The worker's stale-handle recycle skips the shared-view unmap for `SwitchProtocol` devices (the view is unmapped only at cleanup, after both threads join) so it can never unmap the mapping out from under the streaming thread mid-read.
+
+SDK side, `SwitchProPacker` converts a normal `SubmitState` into the 48-byte `0x30` body: layout-mapped buttons, 12-bit nibble-packed sticks, and the calibrated IMU channel. `HMGamepadState.AccelG*` / `GyroDps*` are defined in the SDL-standard sensor frame. The packer owns the SDL-to-Switch wire-frame permutation, so a consumer that reads motion from SDL submits it verbatim and the client-side SDL reconstructs the identical vector. HD rumble comes back decoded to coarse `leftMotor` / `rightMotor` amplitudes on `OutputDecoded`, the same lane Sony rumble rides. The `test/probes/switch_pro_check` probe replays SDL's exact init sequence over raw HID as the release gate, and `switch_pro_sdl3_check` drives the pad through real SDL3 end to end.
+
+---
+
 ## Output ring writes
 
 When an output IOCTL arrives (`SET_OUTPUT_REPORT`, `SET_FEATURE`, `WRITE_REPORT`):

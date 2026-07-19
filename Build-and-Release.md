@@ -184,15 +184,14 @@ Before tagging a release, run the validation pipeline:
 scripts\pre-tag-validate.cmd
 ```
 
-Which runs:
+Which runs, in order (`[N/4]` matches the script's own progress labels):
 
-1. **Clean build.** `git clean -fdx build/` then `scripts\build_all.cmd`. Ensures Resources/ has fresh bytes.
-2. **`scripts\verify.py --controllers 4`.** Cross-API validation against a 4-controller deployment.
-3. **`test\regression\swap_regression.ps1`.** The 28-scenario battery. Must report 28/28 PASS.
-4. **`HIDMaestroTest cleanup`.** Verifies no leftover devnodes after the regression battery.
-5. **Profile extractor smoke test.** `HIDMaestroProfileExtractor.exe` opens, populates the dropdown, extracts the first device.
+1. **`[1/4]` Build.** `scripts\build_all.cmd` plus the test app, profile extractor, and both Switch Pro probes. Aborts with exit 2 if any build fails.
+2. **`[2/4]` Switch Pro protocol checks (issue #33).** `switch_pro_check` replays SDL's exact USB init + subcommand sequence over raw HID (43 asserts), then `switch_pro_sdl3_check` drives the pad end to end through real SDL3 when the sibling `SDL3-build` checkout is present (SKIPs cleanly when absent). A FAIL here aborts with exit 1.
+3. **`[3/4]` `test\regression\swap_regression.ps1`.** The 41-scenario live-swap battery. Must report 41/41 PASS. A non-zero battery exit aborts with exit 1.
+4. **`[4/4]` Cleanup + verdict.** Confirms no leftover devnodes and prints the safe-to-tag banner.
 
-Total: ~30-40 minutes wall time. The regression battery dominates (~16 min on Ryzen, ~75 min on Atom).
+Total: ~30-40 minutes wall time. The regression battery dominates (devbox 41/41 in ~12 min, Atom Z8350 scale=2 in ~22 min).
 
 The script aborts on first failure with the diagnostic. Don't tag if any step fails.
 
@@ -214,29 +213,32 @@ git commit -m "v1.3.4: <one-line summary>"
 git tag v1.3.4
 git push --tags
 
-:: 5. Build the release ZIP
-scripts\build_all.cmd     :: rebuild everything against the new tag
-scripts\package-release.ps1 v1.3.4
+:: 5. Rebuild everything against the new tag, then publish the test app
+::    and profile extractor
+scripts\build_all.cmd
+dotnet publish tools\HIDMaestroProfileExtractor\HIDMaestroProfileExtractor.csproj -c Release
 
-:: 6. Create the GitHub release with the ZIP attached
-gh release create v1.3.4 dist\HIDMaestro-v1.3.4.zip ^
+:: 6. Assemble the release ZIP by hand (no packaging script exists yet),
+::    then create the GitHub release with the ZIP attached
+gh release create v1.3.4 HIDMaestro-v1.3.4.zip ^
     --title "v1.3.4" ^
     --notes-file CHANGELOG-v1.3.4.md
 ```
 
-`scripts\package-release.ps1` (or equivalent &mdash; the actual script name may vary) assembles the ZIP:
+There is no packaging script in `scripts/`. The ZIP is assembled manually to match the layout every prior release shipped (verified against `v1.3.17`):
 
 ```
 HIDMaestro-v1.3.4.zip
-├── HIDMaestro/
-│   ├── HIDMaestroTest.exe          ← the test app, single-file publish
+├── HIDMaestroTest/
+│   ├── HIDMaestroTest.exe          ← the test app
 │   ├── HIDMaestro.Core.dll         ← the SDK
-│   └── (any test app dependencies)
+│   └── (HIDMaestroTest.dll, deps.json, runtimeconfig.json, WinRT deps)
 ├── HIDMaestroProfileExtractor/
-│   └── HIDMaestroProfileExtractor.exe   ← the standalone WPF extractor
+│   ├── HIDMaestroProfileExtractor.exe   ← the standalone WPF extractor
+│   └── (HIDMaestro.Core.dll, deps.json, runtimeconfig.json, WinRT deps)
+├── HIDMaestro.Core.dll             ← the SDK, also at top level for easy reference
 ├── README.md                       ← project README
-├── LICENSE                         ← MIT
-└── CHANGELOG.md                    ← release notes
+└── LICENSE                         ← MIT
 ```
 
 **Critical:** `HIDMaestroProfileExtractor.exe` must be in every release ZIP. Documented in README as a shipping component. Has been omitted from 1.3.0 / 1.3.1 / 1.3.2 release ZIPs in the past &mdash; verify before publishing:
