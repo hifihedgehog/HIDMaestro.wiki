@@ -172,7 +172,7 @@ while (!ct.IsCancellationRequested)
         var pkt = new HMOutputPacket((HMOutputSource)source, reportId, data, lastSeen);
         OutputReceived?.Invoke(this, pkt);
     }
-    ct.WaitHandle.WaitOne(8);    // ~125 Hz poll
+    WaitHandle.WaitAny(new[] { ct.WaitHandle, doorbell }, 500);  // event-driven (issue #34)
 }
 ```
 
@@ -180,7 +180,7 @@ Each `TryReadOutputFrame` call reads `Head`, computes slots from `lastSeen + 1` 
 
 ### Why the ring depth is 64
 
-`pid.dll` writes Set Effect &rarr; Set Constant Force &rarr; Effect Operation Start within 1-3 ms. Pre-1.1.40 the channel was a single slot &mdash; the magnitude packet (Set Constant Force, in the middle) got coalesced and dropped. With 64 slots the reader has 8 ms × 64 = 512 ms of headroom before the oldest slot would be overwritten, which is plenty for any realistic FFB burst pattern.
+`pid.dll` writes Set Effect &rarr; Set Constant Force &rarr; Effect Operation Start within 1-3 ms. Pre-1.1.40 the channel was a single slot &mdash; the magnitude packet (Set Constant Force, in the middle) got coalesced and dropped. With 64 slots the reader has 512 ms of headroom (handler-stall bound) before the oldest slot would be overwritten, which is plenty for any realistic FFB burst pattern.
 
 The 256-byte payload covers DualSense BT report 0x31 (78 bytes) and any current PID FFB Output (largest is Set Effect at 22 bytes). Profile descriptors with larger output reports than 256 bytes would need the section widened.
 
@@ -192,9 +192,9 @@ If the consumer's handler stalls for >512 ms while the driver is writing at burs
 
 ## Cadence
 
-The SDK polls at ~125 Hz (8 ms cadence). Multiple invocations of `OutputReceived` per poll iteration are normal &mdash; the loop drains every new slot before sleeping. Three-packet PID FFB bursts arrive together on the next poll after the burst landed.
+The SDK reader is event-driven (issue #34): the driver signals `Global\HIDMaestroOutputEvent<N>` after each published packet, so the reader wakes at dispatch cost instead of poll quantization. Against a pre-#34 driver that never created the event, the reader falls back to the historical ~125 Hz (8 ms) poll. Multiple invocations of `OutputReceived` per wake are normal &mdash; the loop drains every new slot before waiting again, so three-packet PID FFB bursts arrive together.
 
-Dispose latency: cancel-token-driven. The output thread waits on `_outputCts.Token.WaitHandle.WaitOne(8)` so cancellation returns within ~1 ms instead of waiting up to 8 ms for the next sleep slice.
+Dispose latency: cancel-token-driven. The output thread waits on the cancel handle alongside the doorbell, so cancellation returns within ~1 ms.
 
 ---
 
@@ -325,7 +325,7 @@ The buffer is reused on the next slot read. Don't store the `ReadOnlyMemory` ref
 
 ### XInput rumble (XUSB companion path)
 
-For non-xinputhid Xbox profiles (Xbox 360 Wired), the XUSB companion (`HMXInput.dll`) handles `IOCTL_XUSB_SET_STATE`. Inside its handler it reads the IRP's input buffer (5 bytes, XINPUT_VIBRATION-style), takes the per-controller `OutputLock` against the main HID device's shared section, writes a slot with `Source = XInput`, `ReportId = 0`, `Data = 5 bytes`. The SDK reader picks it up on the next 8 ms poll.
+For non-xinputhid Xbox profiles (Xbox 360 Wired), the XUSB companion (`HMXInput.dll`) handles `IOCTL_XUSB_SET_STATE`. Inside its handler it reads the IRP's input buffer (5 bytes, XINPUT_VIBRATION-style), takes the per-controller `OutputLock` against the main HID device's shared section, writes a slot with `Source = XInput`, `ReportId = 0`, `Data = 5 bytes`. The companion signals the same output event after publishing, so the SDK reader picks it up at dispatch cost (8 ms poll against pre-#34 drivers).
 
 For xinputhid profiles (Xbox Series BT), `xinputhid.sys` handles `IOCTL_XUSB_SET_STATE` itself and converts to a HID Output report against the HID child &mdash; so rumble surfaces as `HMOutputSource.HidOutput` with whatever Report ID `xinputhid` writes (typically 0).
 

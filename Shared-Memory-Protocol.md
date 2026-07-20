@@ -216,7 +216,7 @@ If `slotSeqBefore != nextSeq`, the reader has fallen behind by at least 64 write
 
 ### Reader-stall threshold
 
-64 slots × 8 ms poll cadence = 512 ms of headroom before the oldest packet would be overwritten. If the consumer's `OutputReceived` handler stalls past that threshold while the producer is bursting, the oldest packets get overwritten.
+64 slots give the reader 512 ms of handler-stall headroom before the oldest packet would be overwritten (the reader itself is event-driven since issue #34, so drain latency is dispatch cost, not poll cadence). If the consumer's `OutputReceived` handler stalls past that threshold while the producer is bursting, the oldest packets get overwritten.
 
 Pre-1.1.40 the channel was single-slot, latest-write-wins. `pid.dll` writes Set Effect → Set Constant Force → Effect Operation Start within 1-3 ms; the middle (magnitude) packet got coalesced. Issue #16. The 64-slot ring is the fix.
 
