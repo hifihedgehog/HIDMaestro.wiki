@@ -57,6 +57,12 @@ Pre-SWD-migration, virtual Xbox controllers were assigned to slots 1, 2, 3 and s
 
 Fix: assign explicit per-controller ContainerID via `SwDeviceCreate`. Slots fill 0..3 contiguously. See [[SwDevice and PnP]].
 
+### Switch Pro pre-handshake DirectInput (v1.3.19, issue #35)
+
+The real Pro Controller's HID descriptor declares a report 0x30 layout that does not match the Nintendo full-mode bytes the controller actually streams, and real hardware hides this by streaming nothing until a host completes the 0x80 handshake. The virtual Pro streams immediately (so SDL's report-ID sniff locks full mode from the first read), which exposed the mismatch to descriptor-driven parsers: joy.cpl showed strobing buttons, wandering axes, and a spinning hat.
+
+Since v1.3.19 the pre-handshake stream is packed in the layout the descriptor declares (buttons at bytes 1-2, four 16-bit axes, hat nibble), so DirectInput consumers read a working pad, which is strictly better than real hardware's dead pre-handshake pad. The first Switch-protocol write (any 0x80 USB command or 0x01 subcommand) flips the stream permanently to the Nintendo layout. Note that Chromium-based browsers with an active gamepad service speak the Nintendo protocol and initialize the pad within milliseconds of arrival, exactly as they do to real hardware, after which DirectInput sees the same post-handshake stream real hardware produces.
+
 ### The 4-slot cap
 
 `xinput1_4.dll` hard-caps at 4 slots. This **only constrains Xbox-family profiles** (xbox-360-wired, xbox-series-xs-bt, etc.); non-Xbox profiles (DualSense, Switch Pro, wheels, sticks) don't claim XInput slots and can run beyond 4 simultaneously through DInput / HIDAPI / WGI / RawInput / Browser.
