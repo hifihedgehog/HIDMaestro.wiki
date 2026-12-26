@@ -1,6 +1,5 @@
-# This page moved
+The memory sections and events between the SDK and the drivers, byte by byte.
 
-Now at: **[https://hidmaestro.org/docs/reference/shared-memory-protocol/](https://hidmaestro.org/docs/reference/shared-memory-protocol/)**
+### [Read “Shared memory protocol” on hidmaestro.org](https://hidmaestro.org/docs/reference/shared-memory-protocol/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

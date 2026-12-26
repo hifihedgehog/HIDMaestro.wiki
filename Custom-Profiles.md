@@ -1,6 +1,5 @@
-# This page moved
+Three ways to build a controller the catalog lacks: change a copy, start from nothing, or take another device's identity.
 
-Now at: **[https://hidmaestro.org/docs/profiles/custom-profiles/](https://hidmaestro.org/docs/profiles/custom-profiles/)**
+### [Read “Custom profiles” on hidmaestro.org](https://hidmaestro.org/docs/profiles/custom-profiles/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

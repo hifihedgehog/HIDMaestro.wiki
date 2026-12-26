@@ -1,6 +1,5 @@
-# This page moved
+A small Windows tool that reads any HID device plugged into the computer and writes its HIDMaestro profile.
 
-Now at: **[https://hidmaestro.org/docs/profiles/profile-extractor/](https://hidmaestro.org/docs/profiles/profile-extractor/)**
+### [Read “Profile extractor” on hidmaestro.org](https://hidmaestro.org/docs/profiles/profile-extractor/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

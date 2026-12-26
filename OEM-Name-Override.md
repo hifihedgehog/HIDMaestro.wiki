@@ -1,6 +1,5 @@
-# This page moved
+Give a virtual controller the name you want in `joy.cpl` and in DirectInput games, and get the old name back afterward.
 
-Now at: **[https://hidmaestro.org/docs/sdk/oem-name-override/](https://hidmaestro.org/docs/sdk/oem-name-override/)**
+### [Read “OEM name override” on hidmaestro.org](https://hidmaestro.org/docs/sdk/oem-name-override/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

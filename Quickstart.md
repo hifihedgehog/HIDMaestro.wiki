@@ -1,6 +1,5 @@
-# This page moved
+From a copy of the source to a DualSense and an Xbox 360 controller in `joy.cpl`, with input going out and rumble coming back.
 
-Now at: **[https://hidmaestro.org/docs/start/quickstart/](https://hidmaestro.org/docs/start/quickstart/)**
+### [Read “Quickstart” on hidmaestro.org](https://hidmaestro.org/docs/start/quickstart/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

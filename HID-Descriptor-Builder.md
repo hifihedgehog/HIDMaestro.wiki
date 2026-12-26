@@ -1,6 +1,5 @@
-# This page moved
+Describe a controller in sticks, buttons and triggers, and `HidDescriptorBuilder` writes the report descriptor.
 
-Now at: **[https://hidmaestro.org/docs/sdk/hid-descriptor-builder/](https://hidmaestro.org/docs/sdk/hid-descriptor-builder/)**
+### [Read “HID descriptor builder” on hidmaestro.org](https://hidmaestro.org/docs/sdk/hid-descriptor-builder/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

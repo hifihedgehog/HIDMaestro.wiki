@@ -1,6 +1,5 @@
-# This page moved
+Every device HIDMaestro can be is a JSON file. This page explains each field, how a file is checked, and how it becomes a device.
 
-Now at: **[https://hidmaestro.org/docs/profiles/profile-system/](https://hidmaestro.org/docs/profiles/profile-system/)**
+### [Read “Profile system” on hidmaestro.org](https://hidmaestro.org/docs/profiles/profile-system/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

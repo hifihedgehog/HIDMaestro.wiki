@@ -1,6 +1,5 @@
-# This page moved
+How `HIDMaestro.dll` answers Windows' requests for a controller, and how it takes input from your program.
 
-Now at: **[https://hidmaestro.org/docs/reference/umdf2-driver-internals/](https://hidmaestro.org/docs/reference/umdf2-driver-internals/)**
+### [Read “UMDF2 driver internals” on hidmaestro.org](https://hidmaestro.org/docs/reference/umdf2-driver-internals/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

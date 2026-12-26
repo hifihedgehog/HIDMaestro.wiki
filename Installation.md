@@ -1,6 +1,5 @@
-# This page moved
+Add one DLL to your project and call `HMContext.InstallDriver()`. Both drivers and every profile are inside it.
 
-Now at: **[https://hidmaestro.org/docs/start/installation/](https://hidmaestro.org/docs/start/installation/)**
+### [Read “Installation” on hidmaestro.org](https://hidmaestro.org/docs/start/installation/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

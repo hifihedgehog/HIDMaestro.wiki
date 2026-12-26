@@ -1,6 +1,5 @@
-# This page moved
+One controller, read by DirectInput, XInput, SDL, browsers and Windows.Gaming.Input: what each of them gets, and where it comes from.
 
-Now at: **[https://hidmaestro.org/docs/reference/cross-api-coverage/](https://hidmaestro.org/docs/reference/cross-api-coverage/)**
+### [Read “What each API sees” on hidmaestro.org](https://hidmaestro.org/docs/reference/cross-api-coverage/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

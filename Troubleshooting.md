@@ -1,6 +1,5 @@
-# This page moved
+What you see, what causes it and what to do, from the driver install to the last controller removed.
 
-Now at: **[https://hidmaestro.org/docs/troubleshooting/](https://hidmaestro.org/docs/troubleshooting/)**
+### [Read “Troubleshooting” on hidmaestro.org](https://hidmaestro.org/docs/troubleshooting/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

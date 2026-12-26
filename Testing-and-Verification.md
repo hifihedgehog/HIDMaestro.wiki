@@ -1,6 +1,5 @@
-# This page moved
+The 115 scenarios every release has to pass, how to run them, and a script that checks one running controller.
 
-Now at: **[https://hidmaestro.org/docs/reference/testing-and-verification/](https://hidmaestro.org/docs/reference/testing-and-verification/)**
+### [Read “Testing and verification” on hidmaestro.org](https://hidmaestro.org/docs/reference/testing-and-verification/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

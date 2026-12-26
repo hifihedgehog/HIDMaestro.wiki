@@ -1,6 +1,5 @@
-# This page moved
+`HMXInput.dll`, the second driver of an Xbox 360 controller, gives it the interface that XInput reads.
 
-Now at: **[https://hidmaestro.org/docs/reference/xusb-companion/](https://hidmaestro.org/docs/reference/xusb-companion/)**
+### [Read “XUSB companion” on hidmaestro.org](https://hidmaestro.org/docs/reference/xusb-companion/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

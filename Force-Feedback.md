@@ -1,6 +1,5 @@
-# This page moved
+HID PID 1.0 force feedback for DirectInput games, from the descriptor to the effect packets your program receives.
 
-Now at: **[https://hidmaestro.org/docs/sdk/force-feedback/](https://hidmaestro.org/docs/sdk/force-feedback/)**
+### [Read “Force feedback” on hidmaestro.org](https://hidmaestro.org/docs/sdk/force-feedback/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

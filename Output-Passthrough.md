@@ -1,6 +1,5 @@
-# This page moved
+How rumble, lights, trigger effects and force feedback travel from the game to your program, byte for byte.
 
-Now at: **[https://hidmaestro.org/docs/sdk/output-passthrough/](https://hidmaestro.org/docs/sdk/output-passthrough/)**
+### [Read “Output passthrough” on hidmaestro.org](https://hidmaestro.org/docs/sdk/output-passthrough/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

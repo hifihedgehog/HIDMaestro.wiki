@@ -1,6 +1,5 @@
-# This page moved
+Send in the profile of a controller you own, and everyone who uses HIDMaestro can create it.
 
-Now at: **[https://hidmaestro.org/docs/profiles/contributing-profiles/](https://hidmaestro.org/docs/profiles/contributing-profiles/)**
+### [Read “Contributing profiles” on hidmaestro.org](https://hidmaestro.org/docs/profiles/contributing-profiles/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

@@ -1,6 +1,5 @@
-# This page moved
+Every public type in `HIDMaestro.Core.dll`: what each call does, which threads may call it and what it throws.
 
-Now at: **[https://hidmaestro.org/docs/sdk/sdk-reference/](https://hidmaestro.org/docs/sdk/sdk-reference/)**
+### [Read “SDK reference” on hidmaestro.org](https://hidmaestro.org/docs/sdk/sdk-reference/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

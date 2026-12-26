@@ -1,6 +1,5 @@
-# This page moved
+How a virtual controller comes to exist in Windows, and what gives it the same identity every time.
 
-Now at: **[https://hidmaestro.org/docs/reference/swdevice-and-pnp/](https://hidmaestro.org/docs/reference/swdevice-and-pnp/)**
+### [Read “SwDevice and PnP” on hidmaestro.org](https://hidmaestro.org/docs/reference/swdevice-and-pnp/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

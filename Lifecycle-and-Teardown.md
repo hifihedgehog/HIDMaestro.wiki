@@ -1,6 +1,5 @@
-# This page moved
+What happens when a controller is created and when it goes, in which order, and how long it takes.
 
-Now at: **[https://hidmaestro.org/docs/reference/lifecycle-and-teardown/](https://hidmaestro.org/docs/reference/lifecycle-and-teardown/)**
+### [Read “Lifecycle and teardown” on hidmaestro.org](https://hidmaestro.org/docs/reference/lifecycle-and-teardown/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

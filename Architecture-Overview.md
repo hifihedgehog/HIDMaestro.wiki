@@ -1,6 +1,5 @@
-# This page moved
+The parts of HIDMaestro, what each one does, and the way of one input from your program to the game.
 
-Now at: **[https://hidmaestro.org/docs/reference/architecture-overview/](https://hidmaestro.org/docs/reference/architecture-overview/)**
+### [Read “Architecture overview” on hidmaestro.org](https://hidmaestro.org/docs/reference/architecture-overview/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

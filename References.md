@@ -1,6 +1,5 @@
-# This page moved
+The specifications, documents and projects that the facts in these pages come from.
 
-Now at: **[https://hidmaestro.org/docs/reference/references/](https://hidmaestro.org/docs/reference/references/)**
+### [Read “References” on hidmaestro.org](https://hidmaestro.org/docs/reference/references/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.

@@ -1,6 +1,5 @@
-# This page moved
+The terms these pages use, most of them from Windows internals and the HID specification, with what they mean in HIDMaestro.
 
-Now at: **[https://hidmaestro.org/docs/start/glossary/](https://hidmaestro.org/docs/start/glossary/)**
+### [Read “Glossary” on hidmaestro.org](https://hidmaestro.org/docs/start/glossary/)
 
-HIDMaestro's documentation lives at [hidmaestro.org/docs](https://hidmaestro.org/docs/). This wiki
-is frozen and no longer updated.
+[Home](Home) lists every page.
